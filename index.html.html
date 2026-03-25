@@ -1,0 +1,2059 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🖤 黒爆弾 / 🔴 赤爆弾</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* ===== CSS VARIABLES — switched by JS ===== */
+:root {
+  --bg:#0a0a0f; --surface:#12121a; --surface2:#1a1a28; --border:#2a2a40;
+  --accent:#ff4444; --accent2:#ff8800; --green:#00ff88; --blue:#4488ff;
+  --text:#e8e8f0; --text2:#888899;
+  --grad1:#ff6600; --grad2:#ff2222;
+  --bomb-filter:drop-shadow(0 0 24px rgba(120,120,120,0.8));
+  --logo-grad:linear-gradient(135deg,#fff 0%,#999 40%,#eee 70%,#aaa 100%);
+  --mode-bg:rgba(68,136,255,0.04);
+}
+body.red-mode {
+  --bg:#0f0505; --surface:#1a0808; --surface2:#240d0d; --border:#3d1515;
+  --accent:#ff2222; --accent2:#ff5500; --text:#f5e8e8; --text2:#996666;
+  --grad1:#ff4400; --grad2:#cc0000;
+  --bomb-filter:drop-shadow(0 0 24px rgba(255,40,0,0.9));
+  --logo-grad:linear-gradient(135deg,#ff6666 0%,#ff2222 40%,#ff8844 70%,#ff3333 100%);
+  --mode-bg:rgba(255,40,40,0.06);
+}
+
+/* ===== FLASH OVERLAY ===== */
+#flashOverlay {
+  position:fixed; inset:0; background:rgba(255,30,0,0.7);
+  z-index:9999; pointer-events:none; opacity:0;
+  transition:opacity 0.15s;
+}
+#flashOverlay.flash { opacity:1; }
+
+* { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:'Noto Sans JP',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; position:relative; transition:background 0.4s; }
+body::before { content:''; position:fixed; inset:0; background:radial-gradient(ellipse at 20% 50%,var(--mode-bg) 0%,transparent 60%),radial-gradient(ellipse at 80% 20%,rgba(255,68,68,0.04) 0%,transparent 60%); pointer-events:none; z-index:0; }
+.screen { display:none; min-height:100vh; position:relative; z-index:1; }
+.screen.active { display:flex; flex-direction:column; }
+
+/* ===== START SCREEN ===== */
+#startScreen { align-items:center; justify-content:flex-start; padding:20px; overflow-y:auto; }
+.start-wrap { width:100%; max-width:560px; padding:20px 0; margin:0 auto; }
+.logo { text-align:center; margin-bottom:24px; }
+.logo-bomb { font-size:64px; display:block; animation:bombFloat 3s ease-in-out infinite; filter:var(--bomb-filter); cursor:pointer; user-select:none; -webkit-tap-highlight-color:transparent; }
+@keyframes bombFloat { 0%,100%{transform:translateY(0) rotate(-5deg);} 50%{transform:translateY(-10px) rotate(5deg);} }
+.logo h1 { font-family:'Orbitron',monospace; font-size:clamp(26px,6vw,42px); font-weight:900; letter-spacing:0.08em; background:var(--logo-grad); background-size:200% auto; -webkit-background-clip:text; -webkit-text-fill-color:transparent; animation:gradShift 4s linear infinite; }
+@keyframes gradShift { 0%{background-position:0% center;} 100%{background-position:200% center;} }
+.logo-sub { color:var(--text2); font-size:12px; letter-spacing:0.2em; margin-top:6px; }
+.tap-hint { display:none; }
+.settings-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:24px; display:flex; flex-direction:column; gap:20px; }
+.setting-group label { display:block; font-size:12px; font-weight:700; letter-spacing:0.15em; color:var(--text2); text-transform:uppercase; margin-bottom:10px; }
+.player-btns { display:flex; flex-wrap:wrap; gap:8px; }
+.sel-btn { flex:1; min-width:60px; padding:10px 14px; background:var(--surface2); border:2px solid var(--border); border-radius:10px; color:var(--text); font-family:inherit; font-size:14px; font-weight:700; cursor:pointer; transition:all 0.15s; white-space:nowrap; }
+.sel-btn:hover { border-color:var(--accent2); color:var(--accent2); }
+.sel-btn.active { background:linear-gradient(135deg,var(--grad1),var(--grad2)); border-color:transparent; color:white; box-shadow:0 4px 16px rgba(255,100,0,0.4); }
+.count-row { display:flex; align-items:center; gap:12px; }
+.count-btn { width:44px; height:44px; background:var(--surface2); border:2px solid var(--border); border-radius:10px; color:var(--text); font-size:22px; font-weight:700; cursor:pointer; transition:all 0.15s; display:flex; align-items:center; justify-content:center; }
+.count-btn:hover { border-color:var(--accent2); color:var(--accent2); }
+.count-display { font-family:'Orbitron',monospace; font-size:28px; font-weight:900; color:var(--accent2); min-width:60px; text-align:center; }
+.count-label { color:var(--text2); font-size:14px; }
+.unit-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; }
+.unit-card { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; padding:12px 8px; background:var(--surface2); border:2px solid var(--border); border-radius:12px; color:var(--text); font-family:inherit; font-size:12px; font-weight:700; cursor:pointer; transition:all 0.15s; text-align:center; line-height:1.3; }
+.unit-card .uc-icon { font-size:22px; display:block; }
+.unit-card .uc-label { font-size:10px; color:var(--text2); }
+.unit-card:hover { border-color:var(--accent2); color:var(--accent2); }
+.unit-card:hover .uc-label { color:var(--accent2); }
+.unit-card.active { background:linear-gradient(135deg,rgba(255,136,0,0.18),rgba(255,68,68,0.18)); border-color:var(--accent2); color:white; }
+.unit-card.active .uc-label { color:var(--accent2); }
+.unit-card.all-card { grid-column:span 2; flex-direction:row; gap:10px; padding:10px 16px; justify-content:center; }
+.unit-card.all-card.active { background:linear-gradient(135deg,var(--grad1),var(--grad2)); border-color:transparent; box-shadow:0 4px 16px rgba(255,100,0,0.4); }
+.unit-card.all-card.active .uc-label { color:rgba(255,255,255,0.8); }
+.divider { height:1px; background:var(--border); }
+.start-btn { width:100%; padding:18px; background:linear-gradient(135deg,var(--grad1),var(--grad2)); border:none; border-radius:14px; color:white; font-family:'Orbitron',monospace; font-size:18px; font-weight:900; letter-spacing:0.1em; cursor:pointer; transition:all 0.15s; box-shadow:0 6px 24px rgba(255,68,0,0.4); }
+.start-btn:hover { transform:translateY(-2px); box-shadow:0 10px 32px rgba(255,68,0,0.6); }
+
+/* ===== TRANSITION ===== */
+#transScreen { align-items:center; justify-content:center; background:var(--bg); }
+.trans-content { text-align:center; animation:zoomIn 0.4s cubic-bezier(0.34,1.56,0.64,1); }
+@keyframes zoomIn { from{transform:scale(0.5);opacity:0;} to{transform:scale(1);opacity:1;} }
+.trans-player { font-family:'Orbitron',monospace; font-size:clamp(28px,8vw,56px); font-weight:900; color:var(--accent2); text-shadow:0 0 30px rgba(255,136,0,0.6); margin-bottom:12px; }
+.trans-label { font-size:20px; color:var(--text2); letter-spacing:0.1em; }
+.trans-qnum { margin-top:20px; font-size:16px; color:var(--text2); }
+.trans-countdown { margin-top:32px; font-family:'Orbitron',monospace; font-size:80px; font-weight:900; color:var(--accent); animation:countPulse 1s ease-in-out; }
+@keyframes countPulse { 0%{transform:scale(1.4);opacity:0;} 100%{transform:scale(1);opacity:1;} }
+
+/* ===== GAME SCREEN ===== */
+#gameScreen { padding:12px 16px; flex-direction:column; gap:10px; max-width:600px; margin:0 auto; width:100%; }
+.game-header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.qnum-badge { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:6px 12px; font-family:'Orbitron',monospace; font-size:13px; color:var(--text2); }
+.player-badge { background:linear-gradient(135deg,var(--grad1),var(--grad2)); border-radius:8px; padding:6px 14px; font-size:14px; font-weight:900; color:white; letter-spacing:0.05em; }
+.label-badge { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:6px 12px; font-size:11px; color:var(--accent2); }
+.bomb-area { display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 0; }
+.bomb-wrapper { position:relative; width:100px; height:100px; display:flex; align-items:center; justify-content:center; }
+.bomb-icon { font-size:72px; display:block; filter:var(--bomb-filter); position:relative; z-index:1; }
+.bomb-wrapper.shaking .bomb-icon { animation:bombShake 0.3s infinite; }
+@keyframes bombShake { 0%,100%{transform:rotate(-8deg) translateX(-2px);} 25%{transform:rotate(8deg) translateX(2px);} 50%{transform:rotate(-5deg) translateX(-3px);} 75%{transform:rotate(5deg) translateX(3px);} }
+.bomb-glow { position:absolute; inset:0; border-radius:50%; background:radial-gradient(circle,rgba(255,136,0,0.2) 0%,transparent 70%); animation:glowPulse 1.5s ease-in-out infinite; }
+.bomb-wrapper.danger .bomb-glow { background:radial-gradient(circle,rgba(255,40,0,0.5) 0%,transparent 70%); animation:glowPulse 0.5s ease-in-out infinite; }
+@keyframes glowPulse { 0%,100%{transform:scale(1);opacity:0.7;} 50%{transform:scale(1.3);opacity:1;} }
+.timer-display { font-family:'Orbitron',monospace; font-size:clamp(48px,12vw,72px); font-weight:900; color:#ffaa44; line-height:1; letter-spacing:-0.02em; transition:color 0.3s; }
+.timer-display.warning { color:var(--accent2); }
+.timer-display.danger { color:var(--accent); animation:timerBlink 0.5s step-end infinite; }
+@keyframes timerBlink { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+.timer-label { font-size:11px; letter-spacing:0.2em; color:var(--text2); text-transform:uppercase; }
+.question-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:20px; min-height:80px; display:flex; flex-direction:column; gap:10px; }
+.q-tags { display:flex; gap:8px; flex-wrap:wrap; }
+.q-unit-tag { font-size:11px; font-weight:700; letter-spacing:0.12em; padding:3px 10px; border-radius:20px; background:rgba(68,136,255,0.15); color:var(--blue); border:1px solid rgba(68,136,255,0.3); }
+.q-label-tag { font-size:11px; font-weight:700; letter-spacing:0.1em; padding:3px 10px; border-radius:20px; background:rgba(255,136,0,0.12); color:var(--accent2); border:1px solid rgba(255,136,0,0.3); }
+.q-text { font-size:clamp(15px,3.8vw,22px); font-weight:700; line-height:1.7; color:var(--text); }
+.q-text .blank { display:inline-flex; align-items:center; justify-content:center; min-width:48px; height:40px; background:var(--surface2); border:2px solid var(--accent2); border-radius:8px; color:var(--accent2); font-family:'Orbitron',monospace; font-size:20px; font-weight:900; vertical-align:middle; margin:0 4px; padding:0 8px; transition:all 0.15s; }
+.q-text .blank.filled { border-color:var(--green); color:var(--green); background:rgba(0,255,136,0.08); }
+.answer-area { display:flex; flex-direction:column; gap:10px; }
+.answer-display { background:var(--surface); border:2px solid var(--border); border-radius:12px; padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.answer-label { font-size:12px; letter-spacing:0.15em; color:var(--text2); text-transform:uppercase; }
+.answer-value { font-family:'Orbitron',monospace; font-size:28px; font-weight:900; color:var(--green); min-width:60px; text-align:right; }
+.answer-value.empty { color:var(--border); }
+.numpad { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; }
+.num-btn { aspect-ratio:1; background:var(--surface); border:2px solid var(--border); border-radius:12px; color:var(--text); font-family:'Orbitron',monospace; font-size:clamp(18px,4vw,26px); font-weight:700; cursor:pointer; transition:all 0.1s; display:flex; align-items:center; justify-content:center; -webkit-tap-highlight-color:transparent; user-select:none; }
+.num-btn:hover { border-color:var(--accent2); color:var(--accent2); background:rgba(255,136,0,0.08); }
+.num-btn:active { transform:scale(0.9); }
+.num-btn.dot-btn { color:var(--text2); font-size:20px; }
+.action-row { display:grid; grid-template-columns:1fr 2fr 1fr; gap:8px; }
+.action-btn { padding:14px 8px; border:none; border-radius:12px; font-family:inherit; font-size:15px; font-weight:900; cursor:pointer; transition:all 0.15s; -webkit-tap-highlight-color:transparent; user-select:none; letter-spacing:0.05em; }
+.clear-btn { background:var(--surface2); border:2px solid var(--border); color:var(--text2); }
+.clear-btn:hover { border-color:var(--accent); color:var(--accent); }
+.confirm-btn { background:linear-gradient(135deg,#00cc66,#00aa44); color:white; box-shadow:0 4px 16px rgba(0,200,100,0.3); font-size:17px; }
+.confirm-btn:hover { box-shadow:0 6px 24px rgba(0,200,100,0.5); transform:translateY(-1px); }
+.pass-btn { background:var(--surface2); border:2px solid var(--border); color:#ffaa66; font-size:13px; }
+.pass-btn:hover { border-color:#ffaa66; }
+.pass-btn:disabled { color:var(--text2); border-color:var(--border); opacity:0.5; cursor:not-allowed; }
+.pass-info { font-size:11px; color:var(--text2); text-align:center; }
+/* ===== PASS COUNTER BADGE ===== */
+.pass-counter-bar { display:flex; align-items:center; justify-content:center; gap:8px; background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:8px 14px; }
+.pass-counter-label { font-size:12px; color:var(--text2); letter-spacing:0.08em; }
+.pass-counter-dots { display:flex; gap:5px; align-items:center; }
+.pass-dot { width:16px; height:16px; border-radius:50%; background:var(--surface2); border:2px solid var(--border); transition:all 0.2s; }
+.pass-dot.available { background:linear-gradient(135deg,var(--grad1),var(--grad2)); border-color:transparent; box-shadow:0 0 8px rgba(255,100,0,0.4); }
+.pass-dot.used { background:var(--surface2); border-color:var(--border); opacity:0.3; }
+.pass-counter-num { font-family:'Orbitron',monospace; font-size:16px; font-weight:900; color:var(--accent2); min-width:28px; text-align:center; }
+.pass-counter-num.zero { color:var(--text2); }
+.progress-bar-wrap { height:4px; background:var(--border); border-radius:2px; overflow:hidden; }
+.progress-bar-fill { height:100%; background:linear-gradient(90deg,var(--grad1),var(--grad2)); border-radius:2px; transition:width 1s linear; }
+
+/* ===== FEEDBACK ===== */
+.feedback-overlay { position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:100; background:rgba(0,0,0,0.7); backdrop-filter:blur(4px); }
+.feedback-overlay.show { display:flex; }
+.feedback-box { text-align:center; padding:40px; animation:feedbackPop 0.3s cubic-bezier(0.34,1.56,0.64,1); }
+@keyframes feedbackPop { from{transform:scale(0.5);opacity:0;} to{transform:scale(1);opacity:1;} }
+.feedback-icon { font-size:80px; margin-bottom:16px; display:block; }
+.feedback-msg { font-family:'Orbitron',monospace; font-size:28px; font-weight:900; }
+.feedback-msg.correct { color:var(--green); }
+.feedback-msg.wrong { color:var(--accent); }
+
+/* ===== Q SELECT ===== */
+#qSelectScreen { flex-direction:column; padding:16px; max-width:640px; margin:0 auto; width:100%; gap:14px; }
+.qs-header { text-align:center; padding:10px 0 4px; }
+.qs-title { font-family:'Orbitron',monospace; font-size:clamp(18px,4vw,26px); font-weight:900; color:var(--text); letter-spacing:0.06em; }
+.qs-subtitle { color:var(--text2); font-size:13px; margin-top:6px; }
+.qs-timer-row { display:flex; align-items:center; gap:12px; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 20px; }
+.qs-timer-val { font-family:'Orbitron',monospace; font-size:36px; font-weight:900; color:#ffaa44; line-height:1; }
+.qs-timer-val.warning { color:var(--accent2); }
+.qs-timer-val.danger { color:var(--accent); animation:timerBlink 0.5s step-end infinite; }
+.qs-timer-label { font-size:12px; color:var(--text2); letter-spacing:0.1em; }
+.qs-progress-bar { flex:1; height:6px; background:var(--border); border-radius:3px; overflow:hidden; }
+.qs-progress-fill { height:100%; background:linear-gradient(90deg,var(--grad1),var(--grad2)); border-radius:3px; transition:width 0.3s; }
+.qs-level-section { display:flex; flex-direction:column; gap:8px; }
+.qs-level-header { display:flex; align-items:center; gap:8px; padding:0 4px; }
+.qs-lv-badge { font-size:11px; font-weight:900; letter-spacing:0.12em; padding:3px 10px; border-radius:20px; text-transform:uppercase; background:rgba(68,136,255,0.15); color:var(--blue); border:1px solid rgba(68,136,255,0.3); }
+.qs-lv-count { font-size:12px; color:var(--text2); margin-left:auto; }
+.qs-cards-row { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:8px; }
+.qs-card { background:var(--surface); border:2px solid var(--border); border-radius:12px; padding:12px 10px; cursor:pointer; transition:all 0.15s; text-align:center; display:flex; flex-direction:column; gap:5px; position:relative; overflow:hidden; }
+.qs-card:hover:not(.done) { border-color:var(--accent2); transform:translateY(-2px); box-shadow:0 6px 20px rgba(255,136,0,0.2); }
+.qs-card.done { opacity:0.4; cursor:default; }
+.qs-card.done::after { content:'✓'; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:32px; color:var(--green); background:rgba(0,0,0,0.4); }
+.qs-card-num { font-family:'Orbitron',monospace; font-size:18px; font-weight:900; color:var(--text); }
+.qs-card-label { font-size:11px; color:var(--text2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.qs-current-info { background:var(--surface); border:1px solid var(--accent2); border-radius:12px; padding:14px 18px; display:flex; align-items:center; gap:14px; }
+.qs-ci-player { font-family:'Orbitron',monospace; font-size:16px; font-weight:900; color:var(--accent2); white-space:nowrap; }
+.qs-ci-text { font-size:13px; color:var(--text2); flex:1; }
+.qs-ci-arrow { font-size:22px; color:var(--accent2); animation:arrowBounce 0.8s ease-in-out infinite; }
+@keyframes arrowBounce { 0%,100%{transform:translateX(0);} 50%{transform:translateX(5px);} }
+
+/* ===== SUCCESS / FAIL ===== */
+#successScreen { align-items:center; justify-content:center; background:#020a05; position:relative; overflow:hidden; }
+.success-content { text-align:center; z-index:2; padding:30px; animation:successReveal 0.6s cubic-bezier(0.34,1.56,0.64,1); }
+@keyframes successReveal { from{transform:scale(0.3) rotate(-10deg);opacity:0;} to{transform:scale(1) rotate(0);opacity:1;} }
+.success-icon { font-size:100px; display:block; margin-bottom:16px; }
+.success-title { font-family:'Orbitron',monospace; font-size:clamp(24px,7vw,48px); font-weight:900; color:var(--green); text-shadow:0 0 40px rgba(0,255,136,0.6); margin-bottom:12px; letter-spacing:0.05em; }
+.success-stats { display:flex; gap:20px; justify-content:center; margin:24px 0; }
+.stat-box { background:rgba(0,255,136,0.08); border:1px solid rgba(0,255,136,0.3); border-radius:12px; padding:16px 24px; text-align:center; }
+.stat-val { font-family:'Orbitron',monospace; font-size:32px; font-weight:900; color:var(--green); display:block; }
+.stat-lbl { font-size:12px; color:var(--text2); letter-spacing:0.1em; margin-top:4px; }
+#failScreen { align-items:center; justify-content:center; background:#0a0203; position:relative; overflow:hidden; }
+.fail-content { text-align:center; z-index:2; padding:30px; }
+.fail-icon { font-size:100px; display:block; margin-bottom:16px; animation:explode 0.5s cubic-bezier(0.34,1.56,0.64,1); }
+@keyframes explode { 0%{transform:scale(0);} 60%{transform:scale(1.3);} 100%{transform:scale(1);} }
+.fail-title { font-family:'Orbitron',monospace; font-size:clamp(40px,12vw,80px); font-weight:900; color:var(--accent); text-shadow:0 0 60px rgba(255,68,68,0.8); letter-spacing:0.1em; animation:failShake 0.4s ease; }
+@keyframes failShake { 0%,100%{transform:translateX(0);} 20%{transform:translateX(-12px) rotate(-2deg);} 40%{transform:translateX(12px) rotate(2deg);} 60%{transform:translateX(-8px);} 80%{transform:translateX(8px);} }
+.fail-sub { font-size:18px; color:var(--text2); margin-top:10px; }
+.restart-btn { margin-top:32px; padding:16px 40px; background:linear-gradient(135deg,var(--grad1),var(--grad2)); border:none; border-radius:14px; color:white; font-family:'Orbitron',monospace; font-size:16px; font-weight:900; letter-spacing:0.1em; cursor:pointer; box-shadow:0 6px 24px rgba(255,68,0,0.4); transition:all 0.15s; }
+.restart-btn:hover { transform:translateY(-3px); }
+.particles { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+.particle { position:absolute; border-radius:50%; animation:particleFly 2s ease-out forwards; }
+@keyframes particleFly { from{transform:translate(0,0) scale(1);opacity:1;} to{transform:translate(var(--dx),var(--dy)) scale(0);opacity:0;} }
+@media(max-width:400px) { .qs-cards-row{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));} .num-btn{font-size:16px;} .q-text{font-size:14px;} }
+
+/* ===== REVIEW SCREEN ===== */
+#reviewScreen { flex-direction:column; padding:16px; max-width:640px; margin:0 auto; width:100%; gap:14px; overflow-y:auto; }
+.review-header { text-align:center; padding:10px 0 4px; }
+.review-title { font-family:'Orbitron',monospace; font-size:clamp(18px,4vw,26px); font-weight:900; color:var(--text); letter-spacing:0.06em; }
+.review-subtitle { color:var(--text2); font-size:13px; margin-top:6px; }
+.review-list { display:flex; flex-direction:column; gap:10px; }
+.review-item { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px 18px; display:flex; flex-direction:column; gap:8px; }
+.review-item-header { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.review-qnum { font-family:'Orbitron',monospace; font-size:13px; font-weight:900; color:var(--accent2); }
+.review-tags { display:flex; gap:6px; flex-wrap:wrap; flex:1; }
+.review-unit-tag { font-size:11px; font-weight:700; padding:2px 9px; border-radius:20px; background:rgba(68,136,255,0.15); color:var(--blue); border:1px solid rgba(68,136,255,0.3); }
+.review-label-tag { font-size:11px; font-weight:700; padding:2px 9px; border-radius:20px; background:rgba(255,136,0,0.12); color:var(--accent2); border:1px solid rgba(255,136,0,0.3); }
+.review-status { font-size:11px; font-weight:900; padding:2px 9px; border-radius:20px; margin-left:auto; white-space:nowrap; }
+.review-status.cleared { background:rgba(0,255,136,0.12); color:var(--green); border:1px solid rgba(0,255,136,0.3); }
+.review-status.passed { background:rgba(255,170,100,0.12); color:#ffaa66; border:1px solid rgba(255,170,100,0.3); }
+.review-status.failed { background:rgba(255,60,60,0.12); color:var(--accent); border:1px solid rgba(255,60,60,0.3); }
+.review-q-text { font-size:clamp(14px,3.5vw,17px); font-weight:700; color:var(--text); line-height:1.7; }
+.review-q-text .blank-ans { display:inline-flex; align-items:center; justify-content:center; min-width:40px; height:32px; background:rgba(0,255,136,0.08); border:2px solid var(--green); border-radius:7px; color:var(--green); font-family:'Orbitron',monospace; font-size:16px; font-weight:900; vertical-align:middle; margin:0 3px; padding:0 6px; }
+.review-answer { display:flex; align-items:center; gap:8px; }
+.review-ans-label { font-size:12px; color:var(--text2); }
+.review-ans-val { font-family:'Orbitron',monospace; font-size:18px; font-weight:900; color:var(--green); }
+.review-back-btn { width:100%; padding:16px; background:linear-gradient(135deg,var(--grad1),var(--grad2)); border:none; border-radius:14px; color:white; font-family:'Orbitron',monospace; font-size:16px; font-weight:900; letter-spacing:0.1em; cursor:pointer; box-shadow:0 6px 24px rgba(255,68,0,0.4); transition:all 0.15s; }
+.review-back-btn:hover { transform:translateY(-2px); }
+</style>
+</head>
+<body>
+
+<div id="flashOverlay"></div>
+
+<!-- Q SELECT SCREEN -->
+<div id="qSelectScreen" class="screen">
+  <div class="qs-header">
+    <button onclick="restartGame()" style="display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text2);font-family:inherit;font-size:13px;font-weight:700;padding:7px 14px;cursor:pointer;margin-bottom:10px;transition:all 0.15s;" onmouseover="this.style.borderColor='var(--accent2)';this.style.color='var(--accent2)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text2)'">← スタート画面に戻る</button>
+    <div class="qs-title" id="qsTitle">🖤 問題を選んでください</div>
+    <div class="qs-subtitle">カードをタップして問題を解こう！</div>
+  </div>
+  <div class="qs-timer-row">
+    <span id="qsBombIcon" style="font-size:24px;">💣</span>
+    <div>
+      <div class="qs-timer-val" id="qsTimerDisplay">100</div>
+      <div class="qs-timer-label">秒 REMAINING</div>
+    </div>
+    <div style="flex:1">
+      <div class="qs-progress-bar"><div class="qs-progress-fill" id="qsProgressBar" style="width:100%"></div></div>
+      <div style="display:flex;justify-content:space-between;margin-top:4px;">
+        <span style="font-size:11px;color:var(--text2)" id="qsDoneCount">0 / 0 問完了</span>
+        <span style="font-size:11px;color:var(--text2)" id="qsPlayerInfo">Player 1 の番</span>
+      </div>
+    </div>
+  </div>
+  <div class="qs-current-info">
+    <div class="qs-ci-player" id="qsCiPlayer">Player 1</div>
+    <div class="qs-ci-text">好きな問題カードを<br>選んでください</div>
+    <div id="qsPassInfo" style="display:none;text-align:center;margin-left:auto;">
+      <div style="font-size:10px;color:var(--text2);letter-spacing:0.1em;margin-bottom:4px;">⏭️ PASS</div>
+      <div id="qsPassDots" style="display:flex;gap:4px;justify-content:center;margin-bottom:3px;"></div>
+      <div id="qsPassNum" style="font-family:'Orbitron',monospace;font-size:15px;font-weight:900;color:var(--accent2);">3</div>
+    </div>
+    <div class="qs-ci-arrow" id="qsCiArrow">→</div>
+  </div>
+  <div id="qsLevelSections"></div>
+</div>
+
+<!-- START SCREEN -->
+<div id="startScreen" class="screen active">
+  <div class="start-wrap">
+    <div class="logo">
+      <span class="logo-bomb" id="logoBomb" onclick="handleBombTap()">🖤</span>
+      <h1 id="logoTitle">黒爆弾</h1>
+      <p class="logo-sub" id="logoSub">BLACK BOMBER — 数学爆弾解除チャレンジ</p>
+      <p class="tap-hint" id="tapHint"></p>
+    </div>
+    <div class="settings-card">
+      <div class="setting-group">
+        <label>👥 プレイヤー人数</label>
+        <div class="player-btns" id="playerBtns">
+          <button class="sel-btn active" data-val="1" onclick="setPlayers(1)">1人</button>
+          <button class="sel-btn" data-val="2" onclick="setPlayers(2)">2人</button>
+          <button class="sel-btn" data-val="3" onclick="setPlayers(3)">3人</button>
+          <button class="sel-btn" data-val="4" onclick="setPlayers(4)">4人</button>
+        </div>
+      </div>
+      <div class="setting-group">
+        <label>📝 問題数</label>
+        <div class="count-row">
+          <button class="count-btn" onclick="changeCount(-1)">−</button>
+          <span class="count-display" id="countDisplay">8</span>
+          <button class="count-btn" onclick="changeCount(1)">＋</button>
+          <span class="count-label">問</span>
+        </div>
+      </div>
+      <div class="setting-group">
+        <label>⏭️ パス回数</label>
+        <div class="count-row">
+          <button class="count-btn" onclick="changePass(-1)">−</button>
+          <span class="count-display" id="passDisplay">3</span>
+          <button class="count-btn" onclick="changePass(1)">＋</button>
+          <span class="count-label">回</span>
+        </div>
+      </div>
+      <div class="setting-group">
+        <label id="unitLabel">📚 単元</label>
+        <div class="unit-grid" id="unitBtns"></div>
+      </div>
+      <div class="divider"></div>
+      <button class="start-btn" id="startBtn" onclick="startGame()">💣 ゲームスタート</button>
+    </div>
+  </div>
+</div>
+
+<!-- TRANSITION -->
+<div id="transScreen" class="screen">
+  <div class="trans-content">
+    <div class="trans-player" id="transPlayer">Player 1</div>
+    <div class="trans-label">の番です！</div>
+    <div class="trans-qnum" id="transQnum">Q1</div>
+    <div class="trans-countdown" id="transCountdown">3</div>
+  </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="gameScreen" class="screen">
+  <div class="game-header">
+    <div class="qnum-badge" id="qnumBadge">1/8</div>
+    <div class="player-badge" id="playerBadge">Player 1</div>
+    <div class="label-badge" id="labelBadge">-</div>
+  </div>
+  <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressBar" style="width:100%"></div></div>
+  <div class="bomb-area">
+    <div class="bomb-wrapper" id="bombWrapper">
+      <div class="bomb-glow"></div>
+      <span class="bomb-icon" id="bombIconGame">💣</span>
+    </div>
+    <div class="timer-display" id="timerDisplay">100</div>
+    <div class="timer-label">秒 REMAINING</div>
+  </div>
+  <div class="question-card">
+    <div class="q-tags">
+      <span class="q-unit-tag" id="qUnitTag">単元</span>
+      <span class="q-label-tag" id="qLabelTag">ラベル</span>
+    </div>
+    <div class="q-text" id="qText">問題がここに表示されます</div>
+  </div>
+  <div class="answer-area">
+    <div class="answer-display">
+      <span class="answer-label">あなたの答え</span>
+      <span class="answer-value empty" id="answerDisplay">―</span>
+    </div>
+    <div class="numpad">
+      <button class="num-btn" onclick="inputNum('0')">0</button>
+      <button class="num-btn" onclick="inputNum('1')">1</button>
+      <button class="num-btn" onclick="inputNum('2')">2</button>
+      <button class="num-btn" onclick="inputNum('3')">3</button>
+      <button class="num-btn" onclick="inputNum('4')">4</button>
+      <button class="num-btn" onclick="inputNum('5')">5</button>
+      <button class="num-btn" onclick="inputNum('6')">6</button>
+      <button class="num-btn" onclick="inputNum('7')">7</button>
+      <button class="num-btn" onclick="inputNum('8')">8</button>
+      <button class="num-btn" onclick="inputNum('9')">9</button>
+      <button class="num-btn dot-btn" onclick="inputNum('-')">−</button>
+    </div>
+    <div class="action-row">
+      <button class="action-btn clear-btn" onclick="clearInput()">CLR</button>
+      <button class="action-btn confirm-btn" onclick="confirmAnswer()">✓ 決定</button>
+      <button class="action-btn pass-btn" id="passBtn" onclick="passQuestion()">PASS</button>
+    </div>
+    <div class="pass-counter-bar" id="passInfo">
+      <span class="pass-counter-label">⏭️ PASS</span>
+      <div class="pass-counter-dots" id="passDots"></div>
+      <span class="pass-counter-num" id="passRemain">3</span>
+      <span class="pass-counter-label">回残り</span>
+    </div>
+  </div>
+</div>
+
+<!-- SUCCESS -->
+<div id="successScreen" class="screen">
+  <div class="particles" id="successParticles"></div>
+  <div class="success-content">
+    <span class="success-icon">🎉</span>
+    <div class="success-title">爆弾解除成功！</div>
+    <div style="color:var(--text2);font-size:14px;letter-spacing:0.1em;margin-top:8px;">DEFUSED!</div>
+    <div class="success-stats">
+      <div class="stat-box"><span class="stat-val" id="successTime">--</span><div class="stat-lbl">残り時間</div></div>
+      <div class="stat-box"><span class="stat-val" id="successQ">--</span><div class="stat-lbl">全問正解</div></div>
+    </div>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+      <button class="restart-btn" style="margin-top:0;" onclick="showReviewScreen()">📋 問題を見返す</button>
+      <button class="restart-btn" style="margin-top:0;background:rgba(0,255,136,0.15);border:2px solid var(--green);box-shadow:none;" onclick="restartGame()">🔄 もう一度</button>
+    </div>
+  </div>
+</div>
+
+<!-- FAIL -->
+<div id="failScreen" class="screen">
+  <div class="particles" id="failParticles"></div>
+  <div class="fail-content">
+    <span class="fail-icon">💥</span>
+    <div class="fail-title">BOOM!</div>
+    <div class="fail-sub">爆弾が爆発してしまった…</div>
+    <div style="display:flex;gap:12px;justify-content:center;margin-top:32px;flex-wrap:wrap;">
+      <button class="restart-btn" style="margin-top:0;" onclick="showReviewScreen()">📋 問題を見返す</button>
+      <button class="restart-btn" style="margin-top:0;background:var(--surface2);border:2px solid var(--border);box-shadow:none;" onclick="restartGame()">🔄 リトライ</button>
+    </div>
+  </div>
+</div>
+
+<!-- REVIEW SCREEN -->
+<div id="reviewScreen" class="screen">
+  <div class="review-header">
+    <div class="review-title" id="reviewTitle">📋 問題の振り返り</div>
+    <div class="review-subtitle" id="reviewSubtitle">今回使用した問題一覧</div>
+  </div>
+  <div class="review-list" id="reviewList"></div>
+  <button class="review-back-btn" onclick="restartGame()">🔄 スタート画面に戻る</button>
+</div>
+
+<!-- FEEDBACK -->
+<div class="feedback-overlay" id="feedbackOverlay">
+  <div class="feedback-box">
+    <span class="feedback-icon" id="feedbackIcon">✅</span>
+    <div class="feedback-msg" id="feedbackMsg">正解！</div>
+  </div>
+</div>
+
+<script>
+// ===== MODE =====
+let currentMode = 'black'; // 'black' or 'red'
+let tapCount = 0;
+let tapTimer = null;
+
+function handleBombTap() {
+  tapCount++;
+  clearTimeout(tapTimer);
+  tapTimer = setTimeout(() => { tapCount = 0; }, 2000);
+  if (tapCount >= 10) {
+    tapCount = 0;
+    clearTimeout(tapTimer);
+    switchMode();
+  }
+}
+
+function switchMode() {
+  const flash = document.getElementById('flashOverlay');
+  flash.classList.add('flash');
+  setTimeout(() => {
+    currentMode = currentMode === 'black' ? 'red' : 'black';
+    applyMode();
+    flash.classList.remove('flash');
+  }, 200);
+}
+
+function applyMode() {
+  const body = document.body;
+  const isRed = currentMode === 'red';
+  body.classList.toggle('red-mode', isRed);
+
+  // Update bomb icons
+  const bombEmoji = isRed ? '🔴' : '🖤';
+  document.getElementById('logoBomb').textContent = bombEmoji;
+  document.getElementById('bombIconGame').textContent = isRed ? '🔴' : '💣';
+  document.getElementById('qsBombIcon').textContent = isRed ? '🔴' : '💣';
+
+  // Update titles
+  document.getElementById('logoTitle').textContent = isRed ? '赤爆弾' : '黒爆弾';
+  document.getElementById('logoSub').textContent = isRed
+    ? 'RED BOMBER — 上級数学爆弾解除チャレンジ'
+    : 'BLACK BOMBER — 数学爆弾解除チャレンジ';
+
+  document.getElementById('qsTitle').textContent = isRed ? '🔴 問題を選んでください' : '🖤 問題を選んでください';
+  document.getElementById('startBtn').textContent = isRed ? '🔴 ゲームスタート' : '💣 ゲームスタート';
+  document.title = isRed ? '🔴 赤爆弾 - Red Bomber' : '🖤 黒爆弾 - Math Bomber';
+
+  // Rebuild unit buttons
+  renderUnitBtns();
+  // Reset unit selection to 'all'
+  state.unit = 'all';
+  document.querySelectorAll('#unitBtns .unit-card').forEach(b => b.classList.toggle('active', b.dataset.val === 'all'));
+}
+
+// ===== QUESTION DATABASES =====
+
+// --- BLACK BOMBER DB ---
+const blackDB = {
+  suushiki: [
+    {label:"係数", q:"4x² の係数は 〇", a:"4"},
+    {label:"係数", q:"−7x³ の係数は −〇", a:"7"},
+    {label:"係数", q:"3xy の係数は 〇", a:"3"},
+    {label:"係数", q:"−x の係数は −〇", a:"1"},
+    {label:"係数", q:"5x²y の係数は 〇", a:"5"},
+    {label:"係数", q:"−2x²y³ の係数は −〇", a:"2"},
+    {label:"係数", q:"8ab² の係数は 〇", a:"8"},
+    {label:"係数", q:"−9x の係数は −〇", a:"9"},
+    {label:"係数", q:"6x³y² の係数は 〇", a:"6"},
+    {label:"係数", q:"−4x²y²z の係数は −〇", a:"4"},
+    {label:"次数", q:"3x³ の次数は 〇", a:"3"},
+    {label:"次数", q:"4x²y の次数は 〇", a:"3"},
+    {label:"次数", q:"x⁴ − 2x + 1 の次数は 〇", a:"4"},
+    {label:"次数", q:"2x²y³ の次数は 〇", a:"5"},
+    {label:"次数", q:"5ab²c の次数は 〇", a:"4"},
+    {label:"次数", q:"−3x の次数は 〇", a:"1"},
+    {label:"次数", q:"x³y²z の次数は 〇", a:"6"},
+    {label:"次数", q:"7x² の次数は 〇", a:"2"},
+    {label:"次数", q:"4x³y²z² の次数は 〇", a:"7"},
+    {label:"次数", q:"−6x²y²z² の次数は 〇", a:"6"},
+    {label:"多項式", q:"3x + 2x = 〇x", a:"5"},
+    {label:"多項式", q:"5x² − 3x² = 〇x²", a:"2"},
+    {label:"多項式", q:"2a + 3b + 4a − b = 〇a + 2b", a:"6"},
+    {label:"多項式", q:"3(x + 4) = 3x + 〇", a:"12"},
+    {label:"多項式", q:"−2(3x − 5) = −6x + 〇", a:"10"},
+    {label:"多項式", q:"4x − (2x − 3) = 2x + 〇", a:"3"},
+    {label:"多項式", q:"(6x² + 9x) ÷ 3 = 2x² + 〇x", a:"3"},
+    {label:"多項式", q:"2x × 3x = 〇x²", a:"6"},
+    {label:"多項式", q:"6(x − 2) − 2(x − 1) = 4x − 〇", a:"10"},
+    {label:"多項式", q:"−(x − 7) + 2(x + 1) = x + 〇", a:"9"},
+    {label:"展開", q:"(x + 3)(x + 4) = x² + 7x + 〇", a:"12"},
+    {label:"展開", q:"(x + 5)² = x² + 10x + 〇", a:"25"},
+    {label:"展開", q:"(x − 4)² = x² − 8x + 〇", a:"16"},
+    {label:"展開", q:"(x + 6)(x − 6) = x² − 〇", a:"36"},
+    {label:"展開", q:"(x + 2)(x − 7) = x² − 5x − 〇", a:"14"},
+    {label:"展開", q:"(2x + 1)² = 4x² + 4x + 〇", a:"1"},
+    {label:"展開", q:"(x + 3)(x − 3) = x² − 〇", a:"9"},
+    {label:"展開", q:"(3x − 2)² = 9x² − 12x + 〇", a:"4"},
+    {label:"展開", q:"(x + 4)(x + 7) = x² + 11x + 〇", a:"28"},
+    {label:"展開", q:"(2x + 3)(2x − 3) = 4x² − 〇", a:"9"},
+    {label:"因数分解", q:"x² + 5x + 6 = (x + 2)(x + 〇)", a:"3"},
+    {label:"因数分解", q:"x² − 9 = (x + 3)(x − 〇)", a:"3"},
+    {label:"因数分解", q:"x² + 8x + 16 = (x + 〇)²", a:"4"},
+    {label:"因数分解", q:"x² − 7x + 12 = (x − 3)(x − 〇)", a:"4"},
+    {label:"因数分解", q:"x² − 25 = (x + 5)(x − 〇)", a:"5"},
+    {label:"因数分解", q:"x² + 10x + 25 = (x + 〇)²", a:"5"},
+    {label:"因数分解", q:"x² + 9x + 20 = (x + 4)(x + 〇)", a:"5"},
+    {label:"因数分解", q:"x² − 49 = (x + 7)(x − 〇)", a:"7"},
+    {label:"因数分解", q:"x² − 6x + 9 = (x − 〇)²", a:"3"},
+    {label:"因数分解", q:"x² + 11x + 30 = (x + 5)(x + 〇)", a:"6"},
+    {label:"たすき掛け", q:"2x² + 5x + 3 = (〇x + 3)(x + 1)", a:"2"},
+    {label:"たすき掛け", q:"3x² + 7x + 2 = (3x + 〇)(x + 2)", a:"1"},
+    {label:"たすき掛け", q:"2x² + 7x + 6 = (2x + 3)(x + 〇)", a:"2"},
+    {label:"たすき掛け", q:"3x² + 5x + 2 = (〇x + 2)(x + 1)", a:"3"},
+    {label:"たすき掛け", q:"2x² − 3x + 1 = (2x − 〇)(x − 1)", a:"1"},
+    {label:"たすき掛け", q:"6x² + 7x + 2 = (〇x + 2)(2x + 1)", a:"3"},
+    {label:"たすき掛け", q:"2x² + 3x − 2 = (2x − 1)(x + 〇)", a:"2"},
+    {label:"たすき掛け", q:"4x² − 4x + 1 = (〇x − 1)²", a:"2"},
+    {label:"たすき掛け", q:"3x² − 8x + 4 = (〇x − 2)(x − 2)", a:"3"},
+    {label:"たすき掛け", q:"5x² + 7x + 2 = (5x + 〇)(x + 1)", a:"2"},
+    {label:"絶対値", q:"|−5| = 〇", a:"5"},
+    {label:"絶対値", q:"|3 − 7| = 〇", a:"4"},
+    {label:"絶対値", q:"|−8 + 3| = 〇", a:"5"},
+    {label:"絶対値", q:"|2 − 9| = 〇", a:"7"},
+    {label:"絶対値", q:"|−12| = 〇", a:"12"},
+    {label:"絶対値", q:"|6 − 6| = 〇", a:"0"},
+    {label:"絶対値", q:"|−3 − 4| = 〇", a:"7"},
+    {label:"絶対値", q:"|10 − 15| = 〇", a:"5"},
+    {label:"絶対値", q:"|−1 + 8| = 〇", a:"7"},
+    {label:"絶対値", q:"|−20 + 6| = 〇", a:"14"},
+    {label:"平方根", q:"√9 = 〇", a:"3"},
+    {label:"平方根", q:"√25 = 〇", a:"5"},
+    {label:"平方根", q:"√49 = 〇", a:"7"},
+    {label:"平方根", q:"√100 = 〇", a:"10"},
+    {label:"平方根", q:"√81 = 〇", a:"9"},
+    {label:"平方根", q:"√144 = 〇", a:"12"},
+    {label:"平方根", q:"√2 = 1.41… の整数部分は 〇", a:"1"},
+    {label:"平方根", q:"√10 = 3.16… の整数部分は 〇", a:"3"},
+    {label:"平方根", q:"√5 の整数部分が2のとき小数部分は √5 − 〇", a:"2"},
+    {label:"平方根", q:"√26 = 5.09… の整数部分は 〇", a:"5"},
+    {label:"根号計算", q:"√2 × √8 = 〇", a:"4"},
+    {label:"根号計算", q:"√3 × √12 = 〇", a:"6"},
+    {label:"根号計算", q:"√18 = 〇√2", a:"3"},
+    {label:"根号計算", q:"√75 = 〇√3", a:"5"},
+    {label:"根号計算", q:"2√3 + 3√3 = 〇√3", a:"5"},
+    {label:"根号計算", q:"5√2 − 2√2 = 〇√2", a:"3"},
+    {label:"根号計算", q:"√6 ÷ √2 = √〇", a:"3"},
+    {label:"根号計算", q:"(√3 + 1)(√3 − 1) = 〇", a:"2"},
+    {label:"根号計算", q:"(√5 + 2)(√5 − 2) = 〇", a:"1"},
+    {label:"根号計算", q:"√50 = 〇√2", a:"5"},
+    {label:"1次不等式", q:"2x + 1 > 5 を解くと x > 〇", a:"2"},
+    {label:"1次不等式", q:"3x − 2 < 7 を解くと x < 〇", a:"3"},
+    {label:"1次不等式", q:"4x + 3 ≦ 15 を解くと x ≦ 〇", a:"3"},
+    {label:"1次不等式", q:"5x − 4 > 6 を解くと x > 〇", a:"2"},
+    {label:"1次不等式", q:"−2x + 6 > 2 を解くと x < 〇", a:"2"},
+    {label:"1次不等式", q:"3x + 5 ≧ 14 を解くと x ≧ 〇", a:"3"},
+    {label:"1次不等式", q:"−3x + 9 ≧ 0 を解くと x ≦ 〇", a:"3"},
+    {label:"1次不等式", q:"6x − 1 > 11 を解くと x > 〇", a:"2"},
+    {label:"1次不等式", q:"−x + 3 < 8 を解くと x > −〇", a:"5"},
+    {label:"1次不等式", q:"2x − 7 ≦ 3 を解くと x ≦ 〇", a:"5"},
+  ],
+  niji: [
+    {label:"f(x)の値", q:"f(x)=x² のとき f(2)=〇", a:"4"},
+    {label:"f(x)の値", q:"f(x)=x² のとき f(3)=〇", a:"9"},
+    {label:"f(x)の値", q:"f(x)=x²+1 のとき f(2)=〇", a:"5"},
+    {label:"f(x)の値", q:"f(x)=x²−3 のとき f(3)=〇", a:"6"},
+    {label:"f(x)の値", q:"f(x)=2x² のとき f(2)=〇", a:"8"},
+    {label:"f(x)の値", q:"f(x)=x²+2x のとき f(3)=〇", a:"15"},
+    {label:"f(x)の値", q:"f(x)=x²−x+1 のとき f(2)=〇", a:"3"},
+    {label:"f(x)の値", q:"f(x)=−x²+4 のとき f(1)=〇", a:"3"},
+    {label:"f(x)の値", q:"f(x)=2x²−3 のとき f(2)=〇", a:"5"},
+    {label:"f(x)の値", q:"f(x)=x²+3x−2 のとき f(1)=〇", a:"2"},
+    {label:"象限", q:"点(2, 3)は第〇象限", a:"1"},
+    {label:"象限", q:"点(−1, 4)は第〇象限", a:"2"},
+    {label:"象限", q:"点(−2, −3)は第〇象限", a:"3"},
+    {label:"象限", q:"点(3, −2)は第〇象限", a:"4"},
+    {label:"象限", q:"点(5, 1)は第〇象限", a:"1"},
+    {label:"象限", q:"点(−4, 2)は第〇象限", a:"2"},
+    {label:"象限", q:"点(−1, −5)は第〇象限", a:"3"},
+    {label:"象限", q:"点(6, −3)は第〇象限", a:"4"},
+    {label:"象限", q:"点(1, 7)は第〇象限", a:"1"},
+    {label:"象限", q:"点(−3, −1)は第〇象限", a:"3"},
+    {label:"点の移動", q:"点(2,3)をx方向に3移動した点のx座標は〇", a:"5"},
+    {label:"点の移動", q:"点(2,3)をy方向に4移動した点のy座標は〇", a:"7"},
+    {label:"点の移動", q:"点(5,1)をx方向に−2移動した点のx座標は〇", a:"3"},
+    {label:"点の移動", q:"点(3,4)をy方向に−3移動した点のy座標は〇", a:"1"},
+    {label:"点の移動", q:"点(1,2)をx軸対称移動した点のy座標は−〇", a:"2"},
+    {label:"点の移動", q:"点(3,5)をy軸対称移動した点のx座標は−〇", a:"3"},
+    {label:"点の移動", q:"点(4,−2)をx軸対称移動した点のy座標は〇", a:"2"},
+    {label:"点の移動", q:"点(−2,3)をy軸対称移動した点のx座標は〇", a:"2"},
+    {label:"点の移動", q:"点(2,3)を原点対称移動した点のx座標は−〇", a:"2"},
+    {label:"点の移動", q:"点(−4,5)を原点対称移動した点のy座標は−〇", a:"5"},
+    {label:"軸と頂点", q:"y=(x−3)²+2 の軸は x=〇", a:"3"},
+    {label:"軸と頂点", q:"y=(x+4)²−1 の軸は x=−〇", a:"4"},
+    {label:"軸と頂点", q:"y=(x−2)²+5 の頂点のy座標は〇", a:"5"},
+    {label:"軸と頂点", q:"y=(x+1)²−3 の頂点のx座標は−〇", a:"1"},
+    {label:"軸と頂点", q:"y=(x−5)²+4 の頂点は(〇, 4)", a:"5"},
+    {label:"軸と頂点", q:"y=2(x−3)²+1 の軸は x=〇", a:"3"},
+    {label:"軸と頂点", q:"y=−(x+2)²+6 の頂点のy座標は〇", a:"6"},
+    {label:"軸と頂点", q:"y=(x−4)² の頂点のy座標は〇", a:"0"},
+    {label:"軸と頂点", q:"y=3(x−1)²−5 の軸は x=〇", a:"1"},
+    {label:"軸と頂点", q:"y=−2(x+3)²+7 の頂点のy座標は〇", a:"7"},
+    {label:"平方完成", q:"y=x²−4x+7 = (x−2)²+〇", a:"3"},
+    {label:"平方完成", q:"y=x²−6x+11 = (x−3)²+〇", a:"2"},
+    {label:"平方完成", q:"y=x²+2x+5 = (x+1)²+〇", a:"4"},
+    {label:"平方完成", q:"y=x²−8x+18 = (x−4)²+〇", a:"2"},
+    {label:"平方完成", q:"y=x²+4x+6 = (x+2)²+〇", a:"2"},
+    {label:"平方完成", q:"y=x²−2x+3 = (x−1)²+〇", a:"2"},
+    {label:"平方完成", q:"y=x²−10x+28 = (x−5)²+〇", a:"3"},
+    {label:"平方完成", q:"y=x²+6x+12 = (x+3)²+〇", a:"3"},
+    {label:"平方完成", q:"y=x²−4x+4 = (x−〇)²", a:"2"},
+    {label:"平方完成", q:"y=x²+8x+19 = (x+4)²+〇", a:"3"},
+    {label:"平行移動", q:"y=x² をx方向に3平行移動 → y=(x−〇)²", a:"3"},
+    {label:"平行移動", q:"y=x² をy方向に5平行移動 → y=x²+〇", a:"5"},
+    {label:"平行移動", q:"y=x² をx方向に−2平行移動 → y=(x+〇)²", a:"2"},
+    {label:"平行移動", q:"y=(x−1)² をx方向に3平行移動 → y=(x−〇)²", a:"4"},
+    {label:"平行移動", q:"y=(x+2)²+1 をy方向に3平行移動 → y=(x+2)²+〇", a:"4"},
+    {label:"平行移動", q:"y=x²+3 をx方向に2平行移動 → y=(x−2)²+〇", a:"3"},
+    {label:"平行移動", q:"y=(x−3)²+2 をx方向に1平行移動 → y=(x−〇)²+2", a:"4"},
+    {label:"平行移動", q:"y=(x+1)²−2 をy方向に5平行移動 → y=(x+1)²+〇", a:"3"},
+    {label:"平行移動", q:"y=2x² をx方向に4平行移動 → y=2(x−〇)²", a:"4"},
+    {label:"平行移動", q:"y=(x−2)²+3 をy方向に−3平行移動 → y=(x−2)²+〇", a:"0"},
+    {label:"対称移動", q:"y=(x−3)² をx軸対称移動 → y=−(x−〇)²", a:"3"},
+    {label:"対称移動", q:"y=(x+2)²+1 をx軸対称移動 → y=−(x+2)²−〇", a:"1"},
+    {label:"対称移動", q:"y=(x−1)²+3 をy軸対称移動 → y=(x+〇)²+3", a:"1"},
+    {label:"対称移動", q:"y=(x−4)²+2 をy軸対称移動 → y=(x+〇)²+2", a:"4"},
+    {label:"対称移動", q:"y=(x−2)²+5 をx軸対称移動 → 頂点のy座標は−〇", a:"5"},
+    {label:"対称移動", q:"y=(x+3)²−4 をx軸対称移動 → 頂点のy座標は〇", a:"4"},
+    {label:"対称移動", q:"y=(x−5)² をy軸対称移動 → 軸は x=−〇", a:"5"},
+    {label:"対称移動", q:"y=(x+2)²+3 をy軸対称移動 → 軸は x=〇", a:"2"},
+    {label:"対称移動", q:"y=(x−1)²+2 を原点対称移動 → 頂点のx座標は−〇", a:"1"},
+    {label:"対称移動", q:"y=(x−3)²+4 を原点対称移動 → 頂点のy座標は−〇", a:"4"},
+    {label:"最大最小", q:"y=x²−4x+5 の最小値は〇", a:"1"},
+    {label:"最大最小", q:"y=(x−3)²+2 の最小値は〇", a:"2"},
+    {label:"最大最小", q:"y=−(x−2)²+6 の最大値は〇", a:"6"},
+    {label:"最大最小", q:"y=x²−6x+10 の最小値は〇", a:"1"},
+    {label:"最大最小", q:"y=−(x+1)²+5 の最大値は〇", a:"5"},
+    {label:"最大最小", q:"y=(x−4)²−3 の最小値は−〇", a:"3"},
+    {label:"最大最小", q:"y=−x²+8x−11 の最大値は〇", a:"5"},
+    {label:"最大最小", q:"y=2(x−1)²+3 の最小値は〇", a:"3"},
+    {label:"最大最小", q:"y=−2(x+2)²+9 の最大値は〇", a:"9"},
+    {label:"最大最小", q:"y=x²−2x−3 の最小値は−〇", a:"4"},
+    {label:"2次方程式", q:"x²−5x+6=0 の解は x=2, 〇", a:"3"},
+    {label:"2次方程式", q:"x²−7x+12=0 の解は x=3, 〇", a:"4"},
+    {label:"2次方程式", q:"x²−9=0 の正の解は x=〇", a:"3"},
+    {label:"2次方程式", q:"x²−4x+4=0 の重解は x=〇", a:"2"},
+    {label:"2次方程式", q:"x²+x−6=0 の正の解は x=〇", a:"2"},
+    {label:"2次方程式", q:"x²−8x+15=0 の解は x=3, 〇", a:"5"},
+    {label:"2次方程式", q:"x²−25=0 の正の解は x=〇", a:"5"},
+    {label:"2次方程式", q:"2x²−8=0 の正の解は x=〇", a:"2"},
+    {label:"2次方程式", q:"x²−6x+9=0 の重解は x=〇", a:"3"},
+    {label:"2次方程式", q:"x²+2x−8=0 の正の解は x=〇", a:"2"},
+    {label:"実数解の個数", q:"D=b²−4ac で a=1,b=4,c=3 → D=〇", a:"4"},
+    {label:"実数解の個数", q:"D=4 のとき実数解の個数は〇個", a:"2"},
+    {label:"実数解の個数", q:"D=0 のとき実数解の個数は〇個", a:"1"},
+    {label:"実数解の個数", q:"D=−3 のとき実数解の個数は〇個", a:"0"},
+    {label:"実数解の個数", q:"x²−6x+9=0 の判別式 D=〇", a:"0"},
+    {label:"実数解の個数", q:"x²+2x+5=0 の判別式 D=−〇", a:"16"},
+    {label:"実数解の個数", q:"x²−4x+3=0 の判別式 D=〇", a:"4"},
+    {label:"実数解の個数", q:"x²+4x+4=0 の実数解の個数は〇個", a:"1"},
+    {label:"実数解の個数", q:"x²−2x+3=0 の実数解の個数は〇個", a:"0"},
+    {label:"実数解の個数", q:"x²−5x+6=0 の実数解の個数は〇個", a:"2"},
+  ],
+  sankaku: [
+    {label:"三角比", q:"sin30° = 〇/2（分子）", a:"1"},
+    {label:"三角比", q:"cos60° = 〇/2（分子）", a:"1"},
+    {label:"三角比", q:"tan45° = 〇", a:"1"},
+    {label:"三角比", q:"sin90° = 〇", a:"1"},
+    {label:"三角比", q:"cos0° = 〇", a:"1"},
+    {label:"三角比", q:"sin0° = 〇", a:"0"},
+    {label:"三角比", q:"cos90° = 〇", a:"0"},
+    {label:"三角比", q:"tan0° = 〇", a:"0"},
+    {label:"三角比", q:"sin60° = √3/〇（分母）", a:"2"},
+    {label:"三角比", q:"cos30° = √3/〇（分母）", a:"2"},
+    {label:"三角比", q:"sin45° = 1/√〇（√の中）", a:"2"},
+    {label:"三角比", q:"cos45° = 1/√〇（√の中）", a:"2"},
+    {label:"三角比", q:"tan30° = 1/√〇（√の中）", a:"3"},
+    {label:"三角比", q:"tan60° = √〇（√の中）", a:"3"},
+    {label:"三角比", q:"sin30° × 2 = 〇", a:"1"},
+    {label:"三角比", q:"cos60° × 2 = 〇", a:"1"},
+    {label:"三角比", q:"tan45° × 3 = 〇", a:"3"},
+    {label:"相互関係", q:"sin²θ + cos²θ = 〇", a:"1"},
+    {label:"相互関係", q:"sinθ=3/5 のとき cosθ=〇/5（正の値・分子）", a:"4"},
+    {label:"相互関係", q:"sinθ=4/5 のとき cosθ=〇/5（正の値・分子）", a:"3"},
+    {label:"相互関係", q:"cosθ=5/13 のとき sinθ=〇/13（正の値・分子）", a:"12"},
+    {label:"相互関係", q:"sinθ=5/13 のとき cosθ=〇/13（正の値・分子）", a:"12"},
+    {label:"相互関係", q:"cosθ=3/5 のとき sinθ=〇/5（正の値・分子）", a:"4"},
+    {label:"相互関係", q:"sin²θ+cos²θ=1 → sinθ=1/2 のとき両辺の値は〇", a:"1"},
+    {label:"相互関係", q:"tanθ=sinθ/cosθ で sinθ=3/5, cosθ=4/5 → tanθ=〇/4（分子）", a:"3"},
+    {label:"相互関係", q:"sinθ=12/13 のとき cosθ=〇/13（正の値・分子）", a:"5"},
+    {label:"相互関係", q:"cosθ=12/13 のとき sinθ=〇/13（正の値・分子）", a:"5"},
+    {label:"相互関係", q:"sinθ=8/17 のとき cosθ=〇/17（正の値・分子）", a:"15"},
+    {label:"相互関係", q:"cosθ=8/17 のとき sinθ=〇/17（正の値・分子）", a:"15"},
+    {label:"相互関係", q:"sinθ=7/25 のとき cosθ=〇/25（正の値・分子）", a:"24"},
+    {label:"相互関係", q:"1+tan²θ=1/cos²θ で cosθ=1/2 → 1+tan²θ=〇", a:"4"},
+    {label:"相互関係", q:"tanθ=3/4 のとき sinθ=〇/5（正の値・分子）", a:"3"},
+    {label:"相互関係", q:"tanθ=4/3 のとき cosθ=〇/5（正の値・分子）", a:"3"},
+    {label:"相互関係", q:"sin²30°+cos²30°=〇", a:"1"},
+    {label:"相互関係", q:"sin²45°+cos²45°=〇", a:"1"},
+    {label:"相互関係", q:"sin²60°+cos²60°=〇", a:"1"},
+    {label:"拡張", q:"sin150° = sin〇°（鋭角に直す）", a:"30"},
+    {label:"拡張", q:"cos150° = −cos〇°（鋭角に直す）", a:"30"},
+    {label:"拡張", q:"sin120° = sin〇°（鋭角に直す）", a:"60"},
+    {label:"拡張", q:"cos120° = −cos〇°（鋭角に直す）", a:"60"},
+    {label:"拡張", q:"sin180° = 〇", a:"0"},
+    {label:"拡張", q:"cos180° = −〇", a:"1"},
+    {label:"拡張", q:"sin90° = 〇", a:"1"},
+    {label:"拡張", q:"sin150° = 1/〇（分母）", a:"2"},
+    {label:"拡張", q:"sin120° = √3/〇（分母）", a:"2"},
+    {label:"拡張", q:"cos120° = −〇/2（分子）", a:"1"},
+    {label:"拡張", q:"tan120° = −√〇（√の中）", a:"3"},
+    {label:"拡張", q:"tan150° = −1/√〇（√の中）", a:"3"},
+    {label:"拡張", q:"sin(180°−θ)=sinθ で θ=30° → sin150°=〇/2（分子）", a:"1"},
+    {label:"拡張", q:"cos(180°−θ)=−cosθ で θ=60° → cos120°=−〇/2（分子）", a:"1"},
+    {label:"拡張", q:"sin135° = 1/√〇（√の中）", a:"2"},
+    {label:"拡張", q:"cos135° = −1/√〇（√の中）", a:"2"},
+    {label:"拡張", q:"sin(90°−θ)=cosθ → sin60°=cos〇°", a:"30"},
+    {label:"正弦定理", q:"a/sinA=2R で R=5, sinA=1/2 → a=〇", a:"5"},
+    {label:"正弦定理", q:"a/sinA=2R で R=6, sinA=1/2 → a=〇", a:"6"},
+    {label:"正弦定理", q:"a/sinA=2R で R=4, sinA=1/2 → a=〇", a:"4"},
+    {label:"正弦定理", q:"a/sinA=2R で R=3, sinA=1/2 → a=〇", a:"3"},
+    {label:"正弦定理", q:"a/sinA=2R で R=7, sinA=1/2 → a=〇", a:"7"},
+    {label:"正弦定理", q:"a=6, sinA=1/2 → 外接円の半径R=〇", a:"6"},
+    {label:"正弦定理", q:"a=8, sinA=1/2 → 外接円の半径R=〇", a:"8"},
+    {label:"正弦定理", q:"a=10, sinA=1/2 → 外接円の半径R=〇", a:"10"},
+    {label:"正弦定理", q:"a=4, sinA=1/2 → 外接円の半径R=〇", a:"4"},
+    {label:"正弦定理", q:"a/sinA=2R で a=6, R=6 → sinA=〇/2（分子）", a:"1"},
+    {label:"正弦定理", q:"a/sinA=2R で a=5, R=5 → sinA=〇/2（分子）", a:"1"},
+    {label:"正弦定理", q:"R=5, A=30° → a=2×5×sin30°=〇", a:"5"},
+    {label:"正弦定理", q:"R=3, A=90° → a=〇", a:"6"},
+    {label:"正弦定理", q:"R=2, A=90° → a=〇", a:"4"},
+    {label:"正弦定理", q:"a=12, sinA=1/2 → 外接円の半径R=〇", a:"12"},
+    {label:"正弦定理", q:"a/sinA=2R で R=8, sinA=1/2 → a=〇", a:"8"},
+    {label:"正弦定理", q:"a/sinA=2R で R=10, sinA=1/2 → a=〇", a:"10"},
+    {label:"余弦定理", q:"b=3,c=4,cosA=1/2 → a²=〇", a:"13"},
+    {label:"余弦定理", q:"b=5,c=5,cosA=1/2 → a²=〇", a:"25"},
+    {label:"余弦定理", q:"b=4,c=6,cosA=1/2 → a²=〇", a:"28"},
+    {label:"余弦定理", q:"b=6,c=6,cosA=1/2 → a²=〇", a:"36"},
+    {label:"余弦定理", q:"b=2,c=4,cosA=1/2 → a²=〇", a:"12"},
+    {label:"余弦定理", q:"b=3,c=5,cosA=1/2 → a²=〇", a:"19"},
+    {label:"余弦定理", q:"b=4,c=4,cosA=1/2 → a²=〇", a:"16"},
+    {label:"余弦定理", q:"a=5,b=5,c=5 → cosA=〇/2（分子）", a:"1"},
+    {label:"余弦定理", q:"a=3,b=3,c=3 → cosA=〇/2（分子）", a:"1"},
+    {label:"余弦定理", q:"b=5,c=7,cosA=1/2 → a²=〇", a:"39"},
+    {label:"余弦定理", q:"b=1,c=1,A=60° → a²=〇", a:"1"},
+    {label:"余弦定理", q:"b=2,c=2,A=60° → a²=〇", a:"4"},
+    {label:"余弦定理", q:"b=3,c=3,A=60° → a²=〇", a:"9"},
+    {label:"余弦定理", q:"b=6,c=8,cosA=0 → a²=〇", a:"100"},
+    {label:"余弦定理", q:"b=1,c=2,cosA=1/2 → a²=〇", a:"3"},
+    {label:"余弦定理", q:"b=4,c=4,a=4 → cosA=〇/2（分子）", a:"1"},
+    {label:"余弦定理", q:"b=2,c=3,cosA=0 → a²=〇", a:"13"},
+    {label:"面積", q:"S=(1/2)×4×6×sin30°=〇", a:"6"},
+    {label:"面積", q:"S=(1/2)×6×8×sin30°=〇", a:"12"},
+    {label:"面積", q:"S=(1/2)×2×4×sin90°=〇", a:"4"},
+    {label:"面積", q:"S=(1/2)×6×4×sin90°=〇", a:"12"},
+    {label:"面積", q:"S=(1/2)×8×6×sin30°=〇", a:"12"},
+    {label:"面積", q:"S=(1/2)×10×4×sin30°=〇", a:"10"},
+    {label:"面積", q:"S=(1/2)×8×8×sin30°=〇", a:"16"},
+    {label:"面積", q:"S=(1/2)×3×4×sin90°=〇", a:"6"},
+    {label:"面積", q:"S=(1/2)×5×4×sin30°=〇", a:"5"},
+    {label:"面積", q:"S=(1/2)×10×6×sin30°=〇", a:"15"},
+    {label:"面積", q:"S=(1/2)×4×6×sin90°=〇", a:"12"},
+    {label:"面積", q:"S=(1/2)×2×8×sin30°=〇", a:"4"},
+    {label:"面積", q:"S=(1/2)×6×10×sin30°=〇", a:"15"},
+    {label:"面積", q:"S=(1/2)×4×4×sin60°=4√〇（√の中）", a:"3"},
+    {label:"面積", q:"S=(1/2)×6×6×sin60°=9√〇（√の中）", a:"3"},
+    {label:"面積", q:"S=(1/2)×2×6×sin60°=3√〇（√の中）", a:"3"},
+    {label:"面積", q:"S=(1/2)×4×8×sin60°=8√〇（√の中）", a:"3"},
+  ],
+  data: [
+    {label:"平均値", q:"データ 3, 7, 8 の平均値は〇", a:"6"},
+    {label:"平均値", q:"データ 1, 5, 9, 9, 6 の平均値は〇", a:"6"},
+    {label:"平均値", q:"データ 4, 7, 13 の平均値は〇", a:"8"},
+    {label:"平均値", q:"データ 2, 6, 7, 9 の平均値は〇", a:"6"},
+    {label:"平均値", q:"データ 5, 8, 11, 4, 2 の平均値は〇", a:"6"},
+    {label:"平均値", q:"データ 3, 9, 12, 4, 2 の平均値は〇", a:"6"},
+    {label:"平均値", q:"データ 1, 4, 7, 12, 6 の平均値は〇", a:"6"},
+    {label:"平均値", q:"データ 8, 3, 13, 6 の平均値は〇", a:"7"},
+    {label:"平均値", q:"データ 2, 9, 11, 6, 7 の平均値は〇", a:"7"},
+    {label:"平均値", q:"データ 5, 7, 3, 9, 6 の平均値は〇", a:"6"},
+    {label:"平均値", q:"データ 10, 4, 7, 3 の平均値は〇", a:"6"},
+    {label:"平均値", q:"データ 1, 8, 6, 9, 6 の平均値は〇", a:"6"},
+    {label:"平均値", q:"データ 4, 11, 3, 6 の平均値は〇", a:"6"},
+    {label:"平均値", q:"データ 7, 2, 8, 1, 7 の平均値は〇", a:"5"},
+    {label:"平均値", q:"データ 6, 9, 3, 14, 3 の平均値は〇", a:"7"},
+    {label:"平均値", q:"データ 5, 3, 8, 12, 7 の平均値は〇", a:"7"},
+    {label:"平均値", q:"データ 2, 11, 4, 7 の平均値は〇", a:"6"},
+    {label:"平均値", q:"データ 9, 3, 5, 7, 6 の平均値は〇", a:"6"},
+    {label:"平均値", q:"データ 1, 7, 4, 12, 6 の平均値は〇", a:"6"},
+    {label:"平均値", q:"データ 8, 2, 6, 4, 10 の平均値は〇", a:"6"},
+    {label:"平均値", q:"データ 3, 5, 13, 3 の平均値は〇", a:"6"},
+    {label:"平均値", q:"データ 6, 9, 2, 7, 1 の平均値は〇", a:"5"},
+    {label:"平均値", q:"データ 4, 8, 3, 9, 6 の平均値は〇", a:"6"},
+    {label:"平均値", q:"データ 11, 3, 6, 4 の平均値は〇", a:"6"},
+    {label:"平均値", q:"データ 7, 5, 4, 8, 6 の平均値は〇", a:"6"},
+    {label:"中央値", q:"データ 3, 7, 9, 12, 15 の中央値は〇", a:"9"},
+    {label:"中央値", q:"データ 2, 5, 8, 11, 14 の中央値は〇", a:"8"},
+    {label:"中央値", q:"データ 1, 4, 6, 9, 11 の中央値は〇", a:"6"},
+    {label:"中央値", q:"データ 4, 6, 8, 10 の中央値は〇", a:"7"},
+    {label:"中央値", q:"データ 2, 6, 8, 12 の中央値は〇", a:"7"},
+    {label:"中央値", q:"データ 1, 3, 5, 7, 9, 11, 13 の中央値は〇", a:"7"},
+    {label:"中央値", q:"データ 3, 5, 7, 9, 11 の中央値は〇", a:"7"},
+    {label:"中央値", q:"データ 2, 4, 8, 12 の中央値は〇", a:"6"},
+    {label:"中央値", q:"データ 1, 3, 9, 13 の中央値は〇", a:"6"},
+    {label:"中央値", q:"データ 5, 7, 9, 11, 13 の中央値は〇", a:"9"},
+    {label:"中央値", q:"データ 2, 6, 10, 14 の中央値は〇", a:"8"},
+    {label:"中央値", q:"データ 1, 2, 3, 5, 8, 13 の中央値は〇", a:"4"},
+    {label:"中央値", q:"データ 4, 7, 9, 13, 17 の中央値は〇", a:"9"},
+    {label:"中央値", q:"データ 2, 4, 6, 8, 10, 12 の中央値は〇", a:"7"},
+    {label:"中央値", q:"データ 3, 5, 5, 7, 9 の中央値は〇", a:"5"},
+    {label:"中央値", q:"データ 1, 4, 8, 10 の中央値は〇", a:"6"},
+    {label:"中央値", q:"データ 6, 8, 10, 12, 14 の中央値は〇", a:"10"},
+    {label:"中央値", q:"データ 3, 7, 9, 11 の中央値は〇", a:"8"},
+    {label:"中央値", q:"データ 1, 3, 5, 7, 9, 11 の中央値は〇", a:"6"},
+    {label:"中央値", q:"データ 2, 3, 7, 9, 14 の中央値は〇", a:"7"},
+    {label:"中央値", q:"データ 4, 6, 8, 10, 12, 14 の中央値は〇", a:"9"},
+    {label:"中央値", q:"データ 1, 5, 7, 9, 13 の中央値は〇", a:"7"},
+    {label:"中央値", q:"データ 2, 8, 10, 16 の中央値は〇", a:"9"},
+    {label:"中央値", q:"データ 3, 6, 9, 12, 15, 18 の中央値は〇", a:"10"},
+    {label:"中央値", q:"データ 4, 5, 8, 11, 13 の中央値は〇", a:"8"},
+    {label:"最頻値", q:"データ 1, 2, 2, 3, 4 の最頻値は〇", a:"2"},
+    {label:"最頻値", q:"データ 3, 3, 3, 5, 7 の最頻値は〇", a:"3"},
+    {label:"最頻値", q:"データ 2, 4, 4, 5, 7, 9 の最頻値は〇", a:"4"},
+    {label:"最頻値", q:"データ 1, 3, 5, 5, 5, 7 の最頻値は〇", a:"5"},
+    {label:"最頻値", q:"データ 6, 6, 7, 8, 9, 10 の最頻値は〇", a:"6"},
+    {label:"最頻値", q:"データ 1, 1, 2, 3, 3, 3, 4 の最頻値は〇", a:"3"},
+    {label:"最頻値", q:"データ 2, 2, 3, 4, 4, 4, 5 の最頻値は〇", a:"4"},
+    {label:"最頻値", q:"データ 4, 6, 6, 6, 7, 8, 9 の最頻値は〇", a:"6"},
+    {label:"最頻値", q:"データ 1, 2, 2, 2, 3, 3, 4 の最頻値は〇", a:"2"},
+    {label:"最頻値", q:"データ 3, 4, 5, 5, 5, 6, 8 の最頻値は〇", a:"5"},
+    {label:"最頻値", q:"データ 1, 1, 1, 3, 5, 7 の最頻値は〇", a:"1"},
+    {label:"最頻値", q:"データ 5, 7, 8, 9, 9, 9, 10 の最頻値は〇", a:"9"},
+    {label:"最頻値", q:"データ 2, 3, 4, 6, 6, 6, 8 の最頻値は〇", a:"6"},
+    {label:"最頻値", q:"データ 1, 2, 3, 3, 3, 5, 7 の最頻値は〇", a:"3"},
+    {label:"最頻値", q:"データ 4, 5, 7, 7, 7, 8, 9 の最頻値は〇", a:"7"},
+    {label:"最頻値", q:"データ 2, 2, 2, 5, 7, 9, 11 の最頻値は〇", a:"2"},
+    {label:"最頻値", q:"データ 1, 3, 5, 5, 5, 6, 9 の最頻値は〇", a:"5"},
+    {label:"最頻値", q:"データ 4, 4, 6, 7, 8, 8, 8 の最頻値は〇", a:"8"},
+    {label:"最頻値", q:"データ 2, 4, 4, 4, 5, 7, 9 の最頻値は〇", a:"4"},
+    {label:"最頻値", q:"データ 1, 2, 2, 3, 3, 3, 5 の最頻値は〇", a:"3"},
+    {label:"最頻値", q:"データ 10, 10, 20, 25, 30, 30, 30 の最頻値は〇", a:"30"},
+    {label:"最頻値", q:"データ 3, 5, 5, 7, 9, 9, 9 の最頻値は〇", a:"9"},
+    {label:"最頻値", q:"データ 1, 1, 2, 2, 2, 4, 6 の最頻値は〇", a:"2"},
+    {label:"最頻値", q:"データ 5, 7, 8, 8, 8, 9, 11 の最頻値は〇", a:"8"},
+    {label:"最頻値", q:"データ 2, 3, 3, 4, 5, 5, 5 の最頻値は〇", a:"5"},
+    {label:"四分位範囲", q:"データ 1,3,5,7,9,11,13 のQ1は〇", a:"3"},
+    {label:"四分位範囲", q:"データ 1,3,5,7,9,11,13 のQ3は〇", a:"11"},
+    {label:"四分位範囲", q:"データ 1,3,5,7,9,11,13 の四分位範囲は〇", a:"8"},
+    {label:"四分位範囲", q:"データ 2,5,7,9,12,14,17 のQ1は〇", a:"5"},
+    {label:"四分位範囲", q:"データ 2,5,7,9,12,14,17 のQ3は〇", a:"14"},
+    {label:"四分位範囲", q:"データ 2,5,7,9,12,14,17 の四分位範囲は〇", a:"9"},
+    {label:"四分位範囲", q:"データ 3,4,7,8,11,13,15 のQ1は〇", a:"4"},
+    {label:"四分位範囲", q:"データ 3,4,7,8,11,13,15 のQ3は〇", a:"13"},
+    {label:"四分位範囲", q:"データ 3,4,7,8,11,13,15 の四分位範囲は〇", a:"9"},
+    {label:"四分位範囲", q:"データ 1,2,4,6,8,10,12,14,16 のQ1は〇", a:"3"},
+    {label:"四分位範囲", q:"データ 1,2,4,6,8,10,12,14,16 のQ3は〇", a:"13"},
+    {label:"四分位範囲", q:"データ 1,2,4,6,8,10,12,14,16 の四分位範囲は〇", a:"10"},
+    {label:"四分位範囲", q:"データ 2,4,6,8,10,12,14 のQ1は〇", a:"4"},
+    {label:"四分位範囲", q:"データ 2,4,6,8,10,12,14 のQ3は〇", a:"12"},
+    {label:"四分位範囲", q:"データ 2,4,6,8,10,12,14 の四分位範囲は〇", a:"8"},
+    {label:"四分位範囲", q:"データ 1,3,6,8,10,13,17 のQ1は〇", a:"3"},
+    {label:"四分位範囲", q:"データ 1,3,6,8,10,13,17 のQ3は〇", a:"13"},
+    {label:"四分位範囲", q:"データ 1,3,6,8,10,13,17 の四分位範囲は〇", a:"10"},
+    {label:"四分位範囲", q:"データ 4,5,8,9,11,14,16 のQ1は〇", a:"5"},
+    {label:"四分位範囲", q:"データ 4,5,8,9,11,14,16 のQ3は〇", a:"14"},
+    {label:"四分位範囲", q:"データ 4,5,8,9,11,14,16 の四分位範囲は〇", a:"9"},
+    {label:"四分位範囲", q:"データ 2,3,5,9,11,14,18 のQ1は〇", a:"3"},
+    {label:"四分位範囲", q:"データ 2,3,5,9,11,14,18 のQ3は〇", a:"14"},
+    {label:"四分位範囲", q:"データ 2,3,5,9,11,14,18 の四分位範囲は〇", a:"11"},
+    {label:"四分位範囲", q:"データ 1,4,6,8,11,13,15 の四分位範囲は〇", a:"9"},
+  ],
+  baai: [
+    {label:"和の法則", q:"A地からB地への行き方3通り、C地への行き方4通り。合計〇通り", a:"7"},
+    {label:"和の法則", q:"赤玉5個、青玉3個の袋から1個取り出す。選び方は〇通り", a:"8"},
+    {label:"和の法則", q:"1〜6のサイコロで偶数または3の倍数の目は〇通り", a:"4"},
+    {label:"和の法則", q:"バス4路線、電車3路線。どちらかで行く方法は〇通り", a:"7"},
+    {label:"和の法則", q:"男子5人、女子4人から1人選ぶ。選び方は〇通り", a:"9"},
+    {label:"和の法則", q:"1〜10で3の倍数または5の倍数は〇個", a:"5"},
+    {label:"和の法則", q:"A店に商品4種、B店に商品6種。どちらかで買う方法は〇通り", a:"10"},
+    {label:"和の法則", q:"1〜20で4の倍数または5の倍数（重複なし）は〇個", a:"9"},
+    {label:"積の法則", q:"A地→B地3通り、B地→C地4通り。A→B→Cの行き方は〇通り", a:"12"},
+    {label:"積の法則", q:"シャツ3枚、ズボン4本の組合せは〇通り", a:"12"},
+    {label:"積の法則", q:"コインを3回投げる。表裏の出方は〇通り", a:"8"},
+    {label:"積の法則", q:"サイコロを2回投げる。目の出方は全部で〇通り", a:"36"},
+    {label:"積の法則", q:"1〜4の数字カード2枚を並べる（重複あり）。並び方は〇通り", a:"16"},
+    {label:"積の法則", q:"上着4種、帽子3種、靴2種の組合せは〇通り", a:"24"},
+    {label:"積の法則", q:"A→B地4通り、B→C地3通り、C→D地2通り。全経路は〇通り", a:"24"},
+    {label:"積の法則", q:"コインを4回投げる。表裏の出方は〇通り", a:"16"},
+    {label:"順列", q:"₅P₂ = 〇", a:"20"},
+    {label:"順列", q:"₄P₃ = 〇", a:"24"},
+    {label:"順列", q:"₆P₂ = 〇", a:"30"},
+    {label:"順列", q:"₅P₃ = 〇", a:"60"},
+    {label:"順列", q:"A,B,C,D,E の5人を1列に並べる方法は〇通り", a:"120"},
+    {label:"順列", q:"4人を1列に並べる方法は〇通り", a:"24"},
+    {label:"順列", q:"6人から3人選んで1列に並べる方法は〇通り", a:"120"},
+    {label:"順列", q:"₇P₂ = 〇", a:"42"},
+    {label:"組合せ", q:"₅C₂ = 〇", a:"10"},
+    {label:"組合せ", q:"₆C₃ = 〇", a:"20"},
+    {label:"組合せ", q:"₄C₂ = 〇", a:"6"},
+    {label:"組合せ", q:"₈C₂ = 〇", a:"28"},
+    {label:"組合せ", q:"10人から3人選ぶ方法は〇通り", a:"120"},
+    {label:"組合せ", q:"7人から2人選ぶ方法は〇通り", a:"21"},
+    {label:"組合せ", q:"₆C₄ = 〇", a:"15"},
+    {label:"組合せ", q:"₉C₂ = 〇", a:"36"},
+    {label:"階乗", q:"3! = 〇", a:"6"},
+    {label:"階乗", q:"4! = 〇", a:"24"},
+    {label:"階乗", q:"5! = 〇", a:"120"},
+    {label:"階乗", q:"6! = 〇", a:"720"},
+    {label:"階乗", q:"0! = 〇", a:"1"},
+    {label:"階乗", q:"1! = 〇", a:"1"},
+    {label:"階乗", q:"7! ÷ 6! = 〇", a:"7"},
+    {label:"階乗", q:"5! ÷ 3! = 〇", a:"20"},
+    {label:"円順列", q:"3人が円形に並ぶ方法は〇通り", a:"2"},
+    {label:"円順列", q:"4人が円形に並ぶ方法は〇通り", a:"6"},
+    {label:"円順列", q:"5人が円形に並ぶ方法は〇通り", a:"24"},
+    {label:"円順列", q:"6人が円形に並ぶ方法は〇通り", a:"120"},
+    {label:"円順列", q:"n人の円順列は(n−1)!通り。n=4のとき〇通り", a:"6"},
+    {label:"円順列", q:"7人が円形に並ぶ方法は〇通り", a:"720"},
+    {label:"円順列", q:"円順列の公式(n−1)!でn=3のとき〇通り", a:"2"},
+    {label:"円順列", q:"8人が円形に並ぶ方法は〇通り", a:"5040"},
+    {label:"事象と確率", q:"サイコロを1回投げる。1が出る確率は 〇/6", a:"1"},
+    {label:"事象と確率", q:"サイコロを1回投げる。偶数が出る確率は 〇/6", a:"3"},
+    {label:"事象と確率", q:"1〜5のカードから1枚。3が出る確率は 1/〇", a:"5"},
+    {label:"事象と確率", q:"赤3青2の袋から1個。赤の確率は 〇/5", a:"3"},
+    {label:"事象と確率", q:"コインを1回投げる。表の確率は 1/〇", a:"2"},
+    {label:"事象と確率", q:"1〜10から1つ選ぶ。4の倍数の確率は 〇/10", a:"2"},
+    {label:"事象と確率", q:"男3女2から1人選ぶ。女の確率は 〇/5", a:"2"},
+    {label:"事象と確率", q:"サイコロを1回投げる。3以下が出る確率は 〇/6", a:"3"},
+    {label:"事象と確率", q:"1〜8から1つ選ぶ。奇数の確率は 〇/8", a:"4"},
+    {label:"事象と確率", q:"赤2青3白1の袋から1個。白の確率は 1/〇", a:"6"},
+    {label:"独立試行", q:"コインを2回投げる。両方表が出る確率は 1/〇", a:"4"},
+    {label:"独立試行", q:"サイコロを2回投げる。両方1が出る確率は 1/〇", a:"36"},
+    {label:"独立試行", q:"コインを2回投げる。少なくとも1回表が出る確率は 〇/4", a:"3"},
+    {label:"独立試行", q:"サイコロを2回投げる。両方偶数が出る確率は 〇/4", a:"1"},
+    {label:"独立試行", q:"コインを3回投げる。全部表が出る確率は 1/〇", a:"8"},
+    {label:"独立試行", q:"サイコロを2回投げる。1回目が1で2回目が偶数の確率は 1/〇", a:"12"},
+    {label:"独立試行", q:"コインを2回投げる。1回目表で2回目裏の確率は 1/〇", a:"4"},
+    {label:"独立試行", q:"赤白それぞれ1個入った袋AとBから1個ずつ取り出す。両方赤の確率は 1/〇", a:"4"},
+    {label:"独立試行", q:"サイコロを2回投げる。両方奇数が出る確率は 〇/4", a:"1"},
+    {label:"独立試行", q:"コインとサイコロを同時に投げる。コインが表でサイコロが1の確率は 1/〇", a:"12"},
+    {label:"反復試行", q:"コイン3回で表がちょうど2回の確率は 〇/8", a:"3"},
+    {label:"反復試行", q:"コイン4回で表がちょうど2回の確率は 〇/16", a:"6"},
+    {label:"反復試行", q:"コイン3回で表がちょうど1回の確率は 〇/8", a:"3"},
+    {label:"反復試行", q:"コイン4回で全部表の確率は 1/〇", a:"16"},
+    {label:"反復試行", q:"コイン5回で表がちょうど3回 → ₅C₃×(1/2)⁵ の分子は〇", a:"10"},
+    {label:"反復試行", q:"サイコロ3回で1がちょうど1回 → ₃C₁×(1/6)×(5/6)²の分子は〇", a:"75"},
+    {label:"反復試行", q:"コイン4回で表がちょうど3回の確率は 〇/16", a:"4"},
+    {label:"反復試行", q:"コイン3回で全部裏の確率は 1/〇", a:"8"},
+    {label:"反復試行", q:"コイン4回で表がちょうど1回の確率は 〇/16", a:"4"},
+    {label:"反復試行", q:"サイコロ4回で6がちょうど1回 → ₄C₁×(1/6)×(5/6)³の分子は〇", a:"500"},
+    {label:"条件付確率", q:"赤3青2の袋から2回取り出す。1回目赤のとき2回目も赤の確率は 〇/4（戻さない）", a:"1"},
+    {label:"条件付確率", q:"当たり2本はずれ3本のくじ。1本引いて当たり。残り4本から引く当たりの確率は 1/〇", a:"4"},
+    {label:"条件付確率", q:"男4女3の7人から2人選ぶ。1人目が男のとき2人目も男の確率は 〇/6", a:"3"},
+    {label:"条件付確率", q:"赤4青2の袋から2個取り出す。1個目が赤のとき2個目も赤の確率は 〇/5", a:"3"},
+    {label:"条件付確率", q:"当たり3本はずれ7本のくじ。1本引いて当たり。残り9本から引く当たりの確率は 〇/9", a:"2"},
+    {label:"条件付確率", q:"赤5青5の袋から2回取り出す（戻さない）。1回目赤のとき2回目も赤の確率は 〇/9", a:"4"},
+    {label:"条件付確率", q:"男3女3の6人から2人選ぶ。1人目が女のとき2人目も女の確率は 〇/5", a:"2"},
+    {label:"条件付確率", q:"赤2青4の袋から2回取り出す（戻さない）。1回目青のとき2回目も青の確率は 〇/5", a:"3"},
+    {label:"条件付確率", q:"当たり2本はずれ8本のくじ。1本引いてはずれ。残り9本から引く当たりの確率は 〇/9", a:"2"},
+    {label:"条件付確率", q:"赤3青3白4の袋から2回取り出す（戻さない）。1回目赤のとき2回目も赤の確率は 〇/9", a:"2"},
+    {label:"期待値", q:"1/2の確率で+2点、1/2の確率で0点 → 期待値は〇", a:"1"},
+    {label:"期待値", q:"1/3の確率で+6点、2/3の確率で0点 → 期待値は〇", a:"2"},
+    {label:"期待値", q:"1/6の確率で+6点、5/6の確率で0点 → 期待値は〇", a:"1"},
+    {label:"期待値", q:"1/4の確率で+8点、3/4の確率で0点 → 期待値は〇", a:"2"},
+    {label:"期待値", q:"サイコロ1回。出た目の数の期待値は〇", a:"3"},
+    {label:"期待値", q:"1/2の確率で+4点、1/4の確率で+2点、1/4の確率で0点 → 期待値は〇", a:"3"},
+    {label:"期待値", q:"二項分布B(6,1/3)の期待値は〇", a:"2"},
+    {label:"期待値", q:"二項分布B(9,1/3)の期待値は〇", a:"3"},
+  ],
+};
+
+// --- RED BOMBER DB ---
+const redDB = {
+  shiki: [
+    {label:"方程式", q:"2x²−5x+3=0 の解は x=1, 〇/2（分子）", a:"3"},
+    {label:"方程式", q:"x²−3x−10=0 の正の解は x=〇", a:"5"},
+    {label:"方程式", q:"3x²−12=0 の正の解は x=〇", a:"2"},
+    {label:"方程式", q:"x²+6x+9=0 の重解は x=−〇", a:"3"},
+    {label:"方程式", q:"2x²+3x−2=0 の解は x=1/2, −〇", a:"2"},
+    {label:"方程式", q:"x²−8x+16=0 の重解は x=〇", a:"4"},
+    {label:"方程式", q:"3x²−5x+2=0 の解は x=1, 〇/3（分子）", a:"2"},
+    {label:"方程式", q:"x²+x−12=0 の正の解は x=〇", a:"3"},
+    {label:"方程式", q:"2x²−7x+3=0 の解は x=3, 〇/2（分子）", a:"1"},
+    {label:"方程式", q:"x²−5x+6=0 の解の和は 〇", a:"5"},
+    {label:"方程式", q:"x²−5x+6=0 の解の積は 〇", a:"6"},
+    {label:"方程式", q:"x²+4x−12=0 の正の解は x=〇", a:"2"},
+    {label:"方程式", q:"4x²−9=0 の正の解は x=〇/2（分子）", a:"3"},
+    {label:"方程式", q:"x²−10x+25=0 の重解は x=〇", a:"5"},
+    {label:"方程式", q:"6x²+x−2=0 の解は x=1/2, −〇/3（分子）", a:"2"},
+    {label:"方程式", q:"x²−7x+12=0 の解の和は 〇", a:"7"},
+    {label:"方程式", q:"x²−7x+12=0 の解の積は 〇", a:"12"},
+    {label:"高次方程式", q:"x³−6x²+11x−6=0 の解は x=1,2,〇", a:"3"},
+    {label:"高次方程式", q:"x³ を (x−2) で割った余りは 〇", a:"8"},
+    {label:"高次方程式", q:"x³−1 を (x−2) で割った余りは 〇", a:"7"},
+    {label:"高次方程式", q:"x³ を (x−3) で割った余りは 〇", a:"27"},
+    {label:"高次方程式", q:"x³+x を (x−2) で割った余りは 〇", a:"10"},
+    {label:"高次方程式", q:"x³ を (x+1) で割った余りは −〇", a:"1"},
+    {label:"高次方程式", q:"x⁴−5x²+4=0 の最大の解は x=〇", a:"2"},
+    {label:"高次方程式", q:"x⁴−10x²+9=0 の最大の解は x=〇", a:"3"},
+    {label:"高次方程式", q:"x³+6x²+11x+6=(x+1)(x+2)(x+〇)", a:"3"},
+    {label:"高次方程式", q:"x³−6x²+11x−6=(x−1)(x−2)(x−〇)", a:"3"},
+    {label:"高次方程式", q:"x³+2x²−x−2=(x−1)(x+1)(x+〇)", a:"2"},
+    {label:"高次方程式", q:"x³ を (x−4) で割った余りは 〇", a:"64"},
+    {label:"高次方程式", q:"x³−x を (x−2) で割った余りは 〇", a:"6"},
+    {label:"高次方程式", q:"x⁴−13x²+36=0 の正の解は x=2, 〇", a:"3"},
+    {label:"高次方程式", q:"x³+3x²+3x+1=(x+〇)³", a:"1"},
+    {label:"高次方程式", q:"x³−2x²+x を (x−3) で割った余りは 〇", a:"12"},
+    {label:"高次方程式", q:"x⁴−17x²+16=0 の最大の解は x=〇", a:"4"},
+    {label:"不等式", q:"x²−5x+6>0 の解は x<2 または x>〇", a:"3"},
+    {label:"不等式", q:"x²−5x+6<0 の解は 2<x<〇", a:"3"},
+    {label:"不等式", q:"x²−4<0 の解は −2<x<〇", a:"2"},
+    {label:"不等式", q:"x²−9>0 の解は x<−3 または x>〇", a:"3"},
+    {label:"不等式", q:"x²−7x+12≦0 の解は 3≦x≦〇", a:"4"},
+    {label:"不等式", q:"x²−7x+12≧0 の解は x≦3 または x≧〇", a:"4"},
+    {label:"不等式", q:"x²−x−6<0 の解は −2<x<〇", a:"3"},
+    {label:"不等式", q:"x²−x−6>0 の解は x<−2 または x>〇", a:"3"},
+    {label:"不等式", q:"x²−16≦0 の解は −4≦x≦〇", a:"4"},
+    {label:"不等式", q:"x²+x−12<0 の解は −4<x<〇", a:"3"},
+    {label:"不等式", q:"x²−6x+8>0 の解は x<2 または x>〇", a:"4"},
+    {label:"不等式", q:"x²−6x+8<0 の解は 2<x<〇", a:"4"},
+    {label:"不等式", q:"x²−8x+15≦0 の解は 3≦x≦〇", a:"5"},
+    {label:"不等式", q:"x²−8x+15≧0 の解は x≦3 または x≧〇", a:"5"},
+    {label:"不等式", q:"x²−25<0 の解は −5<x<〇", a:"5"},
+    {label:"不等式", q:"x²−10x+24<0 の解は 4<x<〇", a:"6"},
+    {label:"不等式", q:"x²−10x+24>0 の解は x<4 または x>〇", a:"6"},
+    {label:"剰余定理", q:"f(x)=x³+2x−1 のとき f(1)=〇", a:"2"},
+    {label:"剰余定理", q:"f(x)=x³−3x+2 のとき f(2)=〇", a:"4"},
+    {label:"剰余定理", q:"f(x)=x²+3x−4 のとき f(−1)=〇", a:"0"},
+    {label:"剰余定理", q:"f(x)=2x²+x−3 のとき f(1)=〇", a:"0"},
+    {label:"剰余定理", q:"f(x)=x³−x²+2 を(x−1)で割った余りは 〇", a:"2"},
+    {label:"剰余定理", q:"f(x)=x³+2x²−3x を(x−2)で割った余りは 〇", a:"10"},
+    {label:"剰余定理", q:"f(x)=x²−5x+6 のとき f(2)=〇", a:"0"},
+    {label:"剰余定理", q:"f(x)=x²−5x+6 のとき f(3)=〇", a:"0"},
+    {label:"剰余定理", q:"f(x)=x³+x²−4x−4 のとき f(−1)=〇", a:"0"},
+    {label:"剰余定理", q:"f(x)=x³−7x+6 のとき f(1)=〇", a:"0"},
+    {label:"剰余定理", q:"f(x)=x³−7x+6 のとき f(2)=〇", a:"0"},
+    {label:"剰余定理", q:"f(x)=x²+ax−6 が (x−2) で割り切れるとき a=〇", a:"1"},
+    {label:"剰余定理", q:"f(x)=x²+ax+b を(x−1)で割ると余り4。f(1)=〇", a:"4"},
+    {label:"剰余定理", q:"f(x)=x³ を(x−3)で割ったとき剰余定理による余りは 〇", a:"27"},
+    {label:"剰余定理", q:"f(x)=x²+3x+a が (x+2) で割り切れるとき a=〇", a:"2"},
+    {label:"剰余定理", q:"f(x)=x³−6x²+〇x−6 が (x−1) で割り切れる → 〇=11", a:"11"},
+    {label:"剰余定理", q:"f(x)=x³+2x²−5x+b が (x−1) で割り切れるとき b=〇", a:"2"},
+    {label:"解と係数", q:"x²−7x+12=0 の2解の和は 〇", a:"7"},
+    {label:"解と係数", q:"x²−7x+12=0 の2解の積は 〇", a:"12"},
+    {label:"解と係数", q:"x²+5x+6=0 の2解の和は −〇", a:"5"},
+    {label:"解と係数", q:"x²+5x+6=0 の2解の積は 〇", a:"6"},
+    {label:"解と係数", q:"2解の和=5, 積=6 のとき方程式は x²−5x+〇=0", a:"6"},
+    {label:"解と係数", q:"2解の和=−3, 積=2 のとき方程式は x²+3x+〇=0", a:"2"},
+    {label:"解と係数", q:"x²−4x+1=0 の2解をα,β とすると α+β=〇", a:"4"},
+    {label:"解と係数", q:"x²−4x+1=0 の2解をα,β とすると αβ=〇", a:"1"},
+    {label:"解と係数", q:"x²−4x+1=0 の2解をα,β とすると α²+β²=〇", a:"14"},
+    {label:"解と係数", q:"x²+6x+7=0 の2解をα,β とすると α+β=−〇", a:"6"},
+    {label:"解と係数", q:"x²+6x+7=0 の2解をα,β とすると αβ=〇", a:"7"},
+    {label:"解と係数", q:"x²−3x+1=0 の2解をα,β とすると α²+β²=〇", a:"7"},
+    {label:"解と係数", q:"2解が 2,3 の2次方程式の和は 〇", a:"5"},
+    {label:"解と係数", q:"2解が 2,3 の2次方程式の積は 〇", a:"6"},
+    {label:"解と係数", q:"2解が −1,4 の方程式は x²−3x+〇=0", a:"-4"},
+    {label:"解と係数", q:"x²−5x+3=0 の2解をα,β とすると α+β=〇", a:"5"},
+    {label:"解と係数", q:"x²−5x+3=0 の2解をα,β とすると αβ=〇", a:"3"},
+    {label:"数の分類", q:"√4 = 〇（整数）", a:"2"},
+    {label:"数の分類", q:"√9 = 〇（整数）", a:"3"},
+    {label:"数の分類", q:"√2 = 1.41… の整数部分は 〇", a:"1"},
+    {label:"数の分類", q:"√3 = 1.73… の整数部分は 〇", a:"1"},
+    {label:"数の分類", q:"√5 = 2.23… の整数部分は 〇", a:"2"},
+    {label:"数の分類", q:"√5 の小数部分は √5 − 〇", a:"2"},
+    {label:"数の分類", q:"√3 の小数部分は √3 − 〇", a:"1"},
+    {label:"数の分類", q:"√7 = 2.64… の整数部分は 〇", a:"2"},
+    {label:"数の分類", q:"√11 = 3.31… の整数部分は 〇", a:"3"},
+    {label:"数の分類", q:"√2 + √8 = 〇√2", a:"3"},
+    {label:"数の分類", q:"√3 + √27 = 〇√3", a:"4"},
+    {label:"数の分類", q:"(√3+1)(√3−1) = 〇", a:"2"},
+    {label:"数の分類", q:"(√5+2)(√5−2) = 〇", a:"1"},
+    {label:"数の分類", q:"(1+√2)² = 〇 + 2√2（整数部分）", a:"3"},
+    {label:"数の分類", q:"(2+√3)(2−√3) = 〇", a:"1"},
+    {label:"数の分類", q:"√12 = 〇√3", a:"2"},
+    {label:"数の分類", q:"√50 = 〇√2", a:"5"},
+    {label:"2重根号", q:"√(3+2√2) = √〇 + 1（√の中）", a:"2"},
+    {label:"2重根号", q:"√(5+2√6) = √2 + √〇", a:"3"},
+    {label:"2重根号", q:"√(7+4√3) = 2 + √〇", a:"3"},
+    {label:"2重根号", q:"√(6−2√5) = √5 − 〇", a:"1"},
+    {label:"2重根号", q:"√(8−4√3) = 〇 − √3（整数部分）", a:"2"},
+    {label:"2重根号", q:"√(9+4√5) = 〇 + √5（整数部分）", a:"2"},
+  ],
+  kansu: [
+    {label:"2次関数", q:"y=x²−4x+7 の最小値は 〇", a:"3"},
+    {label:"2次関数", q:"y=x²−6x+11 の最小値は 〇", a:"2"},
+    {label:"2次関数", q:"y=−x²+4x−1 の最大値は 〇", a:"3"},
+    {label:"2次関数", q:"y=x²−8x+19 の最小値は 〇", a:"3"},
+    {label:"2次関数", q:"y=−x²+6x−5 の最大値は 〇", a:"4"},
+    {label:"2次関数", q:"y=2x²−8x+9 の最小値は 〇", a:"1"},
+    {label:"2次関数", q:"y=−2x²+8x−5 の最大値は 〇", a:"3"},
+    {label:"2次関数", q:"頂点(2,3)・点(0,7)通過 → y=a(x−2)²+3 の a=〇", a:"1"},
+    {label:"2次関数", q:"頂点(1,−2)・点(3,2)通過 → y=a(x−1)²−2 の a=〇", a:"1"},
+    {label:"2次関数", q:"頂点(−1,4)・点(1,0)通過 → y=a(x+1)²+4 の a=−〇", a:"1"},
+    {label:"2次関数", q:"x軸との交点が x=1,3 で y切片=3 → a=〇", a:"1"},
+    {label:"2次関数", q:"y=x²−2x+3 の軸は x=〇", a:"1"},
+    {label:"2次関数", q:"y=x²−10x+28 の最小値は 〇", a:"3"},
+    {label:"2次関数", q:"y=−x²+8x−12 の最大値は 〇", a:"4"},
+    {label:"2次関数", q:"y=3x²−6x+5 の最小値は 〇", a:"2"},
+    {label:"2次関数", q:"y=x²+4x+7 の最小値は 〇", a:"3"},
+    {label:"2次関数", q:"y=−x²+10x−22 の最大値は 〇", a:"3"},
+    {label:"2次関数", q:"頂点(3,−1)・点(1,3)通過 → a=〇", a:"1"},
+    {label:"2次関数", q:"y=x²−6x+13 の最小値は 〇", a:"4"},
+    {label:"2次関数", q:"y=−2x²+12x−16 の最大値は 〇", a:"2"},
+    {label:"2次関数", q:"y=x²−4x+5 の 0≦x≦3 での最大値は 〇", a:"5"},
+    {label:"2次関数", q:"y=x²−4x+5 の 0≦x≦3 での最小値は 〇", a:"1"},
+    {label:"2次関数", q:"y=x²+2x+3 の −3≦x≦0 での最小値は 〇", a:"2"},
+    {label:"2次関数", q:"y=−x²+2x+3 の最大値は 〇", a:"4"},
+    {label:"2次関数", q:"y=x²−6x+8 の x≧4 での最小値は 〇", a:"0"},
+    {label:"指数関数", q:"2³ = 〇", a:"8"},
+    {label:"指数関数", q:"2⁵ = 〇", a:"32"},
+    {label:"指数関数", q:"3³ = 〇", a:"27"},
+    {label:"指数関数", q:"3⁴ = 〇", a:"81"},
+    {label:"指数関数", q:"2ˣ = 16 → x = 〇", a:"4"},
+    {label:"指数関数", q:"2ˣ = 64 → x = 〇", a:"6"},
+    {label:"指数関数", q:"3ˣ = 81 → x = 〇", a:"4"},
+    {label:"指数関数", q:"3ˣ = 243 → x = 〇", a:"5"},
+    {label:"指数関数", q:"5ˣ = 125 → x = 〇", a:"3"},
+    {label:"指数関数", q:"4ˣ = 64 → x = 〇", a:"3"},
+    {label:"指数関数", q:"2ˣ⁺¹ = 16 → x = 〇", a:"3"},
+    {label:"指数関数", q:"9ˣ = 27 → 3²ˣ = 3³ → x = 〇/2（分子）", a:"3"},
+    {label:"指数関数", q:"4ˣ = 8 → 2²ˣ = 2³ → x = 〇/2（分子）", a:"3"},
+    {label:"指数関数", q:"2²ˣ = 32 → x = 〇/2（分子）", a:"5"},
+    {label:"指数関数", q:"2ˣ × 2ˣ = 64 → x = 〇", a:"3"},
+    {label:"指数関数", q:"(1/2)ˣ = 8 → x = −〇", a:"3"},
+    {label:"指数関数", q:"(1/3)ˣ = 9 → x = −〇", a:"2"},
+    {label:"指数関数", q:"2ˣ > 8 を満たす最小の整数 x = 〇", a:"4"},
+    {label:"指数関数", q:"3ˣ < 27 を満たす最大の整数 x = 〇", a:"2"},
+    {label:"指数関数", q:"y = 2ˣ のとき x=0 なら y = 〇", a:"1"},
+    {label:"指数関数", q:"y = 2ˣ のとき x=−1 なら y = 〇/2（分子）", a:"1"},
+    {label:"指数関数", q:"2ᵃ = 8, 2ᵇ = 4 のとき 2ᵃ⁺ᵇ = 〇", a:"32"},
+    {label:"指数関数", q:"4³ = 2^〇", a:"6"},
+    {label:"指数関数", q:"8² = 2^〇", a:"6"},
+    {label:"指数関数", q:"2ˣ = 32, 2ʸ = 8 のとき 2ˣ⁻ʸ = 〇", a:"8"},
+    {label:"対数関数", q:"log₂8 = 〇", a:"3"},
+    {label:"対数関数", q:"log₂32 = 〇", a:"5"},
+    {label:"対数関数", q:"log₃27 = 〇", a:"3"},
+    {label:"対数関数", q:"log₃81 = 〇", a:"4"},
+    {label:"対数関数", q:"log₅125 = 〇", a:"3"},
+    {label:"対数関数", q:"log₁₀1000 = 〇", a:"3"},
+    {label:"対数関数", q:"log₂16 + log₂2 = 〇", a:"5"},
+    {label:"対数関数", q:"log₂32 − log₂4 = 〇", a:"3"},
+    {label:"対数関数", q:"log₃27 + log₃3 = 〇", a:"4"},
+    {label:"対数関数", q:"log₂8 × 2 = 〇", a:"6"},
+    {label:"対数関数", q:"log₂(4×8) = 〇", a:"5"},
+    {label:"対数関数", q:"log₂(32÷4) = 〇", a:"3"},
+    {label:"対数関数", q:"log₄16 = 〇", a:"2"},
+    {label:"対数関数", q:"log₄64 = 〇", a:"3"},
+    {label:"対数関数", q:"log₉27 = 〇/2（分子）", a:"3"},
+    {label:"対数関数", q:"log₄8 = 〇/2（分子）", a:"3"},
+    {label:"対数関数", q:"log₂x = 5 → x = 〇", a:"32"},
+    {label:"対数関数", q:"log₃x = 3 → x = 〇", a:"27"},
+    {label:"対数関数", q:"log₁₀x = 2 → x = 〇", a:"100"},
+    {label:"対数関数", q:"log₂x > 3 を満たす最小の整数 x = 〇", a:"9"},
+    {label:"対数関数", q:"log₁₀2 = 0.301 のとき log₁₀8 = 〇 × 0.301（係数）", a:"3"},
+    {label:"対数関数", q:"log₁₀2 = 0.301, log₁₀5 = 0.699 のとき log₁₀10 = 〇", a:"1"},
+    {label:"対数関数", q:"log₂(1/8) = −〇", a:"3"},
+    {label:"対数関数", q:"log₃(1/9) = −〇", a:"2"},
+    {label:"対数関数", q:"log₂1 = 〇", a:"0"},
+    {label:"三角関数", q:"sin0° = 〇", a:"0"},
+    {label:"三角関数", q:"cos0° = 〇", a:"1"},
+    {label:"三角関数", q:"sin180° = 〇", a:"0"},
+    {label:"三角関数", q:"cos180° = −〇", a:"1"},
+    {label:"三角関数", q:"sin90° = 〇", a:"1"},
+    {label:"三角関数", q:"cos90° = 〇", a:"0"},
+    {label:"三角関数", q:"sin(180°−θ) = sinθ で θ=30° → sin150° = 〇/2（分子）", a:"1"},
+    {label:"三角関数", q:"cos(180°−θ) = −cosθ で θ=60° → cos120° = −〇/2（分子）", a:"1"},
+    {label:"三角関数", q:"2sinθ = 1 の解(0°≦θ≦180°)のうち小さい方は 〇°", a:"30"},
+    {label:"三角関数", q:"2cosθ = 1 の解(0°≦θ≦180°)は θ = 〇°", a:"60"},
+    {label:"三角関数", q:"sinθ = 1 の解(0°≦θ≦180°)は θ = 〇°", a:"90"},
+    {label:"三角関数", q:"cosθ = −1 の解(0°≦θ≦180°)は θ = 〇°", a:"180"},
+    {label:"三角関数", q:"√3 sinθ = cosθ のとき tanθ = 1/√〇（√の中）", a:"3"},
+    {label:"三角関数", q:"y = sinθ の周期は 〇π", a:"2"},
+    {label:"三角関数", q:"y = cosθ の周期は 〇π", a:"2"},
+    {label:"三角関数", q:"y = tanθ の周期は 〇π", a:"1"},
+    {label:"三角関数", q:"y = sin2θ の周期は 〇π", a:"1"},
+    {label:"三角関数", q:"y = cos(θ/2) の周期は 〇π", a:"4"},
+    {label:"三角関数", q:"y = sinθ の最大値は 〇", a:"1"},
+    {label:"三角関数", q:"y = 2sinθ の最大値は 〇", a:"2"},
+    {label:"三角関数", q:"y = 3cosθ の最小値は −〇", a:"3"},
+    {label:"三角関数", q:"sin²θ+cos²θ=1 で cosθ=4/5 → sinθ=〇/5（正・分子）", a:"3"},
+    {label:"三角関数", q:"sin2θ = 2sinθcosθ で θ=30° → sin60° = √〇/2（√の中）", a:"3"},
+    {label:"三角関数", q:"cos2θ = 1−2sin²θ で θ=45° → cos90° = 〇", a:"0"},
+    {label:"三角関数", q:"tanθ = sinθ/cosθ で θ=45° → tan45° = 〇", a:"1"},
+  ],
+  zukei: [
+    {label:"三角比応用", q:"sinθ=3/5 のとき cosθ=〇/5（正の値・分子）", a:"4"},
+    {label:"三角比応用", q:"cosθ=5/13 のとき sinθ=〇/13（正の値・分子）", a:"12"},
+    {label:"三角比応用", q:"sinθ=4/5 のとき tanθ=〇/3（分子）", a:"4"},
+    {label:"三角比応用", q:"tanθ=3/4 のとき sinθ=〇/5（正の値・分子）", a:"3"},
+    {label:"三角比応用", q:"tanθ=3/4 のとき cosθ=〇/5（正の値・分子）", a:"4"},
+    {label:"三角比応用", q:"sinθ=12/13 のとき cosθ=〇/13（正の値・分子）", a:"5"},
+    {label:"三角比応用", q:"cosθ=3/5 のとき tanθ=〇/3（分子）", a:"4"},
+    {label:"三角比応用", q:"sin²θ+cos²θ=1 で sinθ=7/25 → cosθ=〇/25（分子）", a:"24"},
+    {label:"三角比応用", q:"1+tan²θ=1/cos²θ で tanθ=1 → 1/cos²θ=〇", a:"2"},
+    {label:"三角比応用", q:"sinθ=15/17 のとき cosθ=〇/17（正の値・分子）", a:"8"},
+    {label:"三角比応用", q:"cosθ=7/25 のとき sinθ=〇/25（正の値・分子）", a:"24"},
+    {label:"三角比応用", q:"tanθ=5/12 のとき cosθ=〇/13（正の値・分子）", a:"12"},
+    {label:"三角比応用", q:"sinθ=8/17 のとき tanθ=〇/15（分子）", a:"8"},
+    {label:"三角比応用", q:"cosθ=15/17 のとき tanθ=〇/15（分子）", a:"8"},
+    {label:"三角比応用", q:"tanθ=7/24 のとき sinθ=〇/25（正の値・分子）", a:"7"},
+    {label:"三角比応用", q:"sin²30°+cos²30°=〇", a:"1"},
+    {label:"三角比応用", q:"sin²45°+cos²45°=〇", a:"1"},
+    {label:"三角比応用", q:"sin²60°+cos²60°=〇", a:"1"},
+    {label:"三角比応用", q:"1+tan²30°=1/cos²30° の左辺=〇/3（分子）", a:"4"},
+    {label:"三角比応用", q:"cosθ=−4/5 のとき sin²θ=〇/25（分子）", a:"9"},
+    {label:"三角比応用", q:"sinθ=−3/5（第3象限）のとき cosθ=−〇/5（分子）", a:"4"},
+    {label:"三角比応用", q:"tanθ=−3/4（第2象限）のとき sinθ=〇/5（分子）", a:"3"},
+    {label:"三角比応用", q:"sin²θ=1−cos²θ で cosθ=5/13 → sin²θ=〇/169（分子）", a:"144"},
+    {label:"三角比応用", q:"tanθ=12/5 のとき sinθ=〇/13（正の値・分子）", a:"12"},
+    {label:"三角比応用", q:"cosθ=−12/13（第2象限）のとき sinθ=〇/13（分子）", a:"5"},
+    {label:"正余弦定理", q:"a/sinA=2R で R=6, a=6 → sinA=〇/2（分子）", a:"1"},
+    {label:"正余弦定理", q:"R=5, A=90° → a=〇", a:"10"},
+    {label:"正余弦定理", q:"R=4, A=30° → a=〇", a:"4"},
+    {label:"正余弦定理", q:"a=10, A=30° → 外接円の半径R=〇", a:"10"},
+    {label:"正余弦定理", q:"a=6, A=60° → 外接円の半径R=〇", a:"6"},
+    {label:"正余弦定理", q:"b=3,c=4,A=60° → a²=〇（余弦定理）", a:"13"},
+    {label:"正余弦定理", q:"b=5,c=7,A=60° → a²=〇（余弦定理）", a:"39"},
+    {label:"正余弦定理", q:"b=4,c=4,A=60° → a²=〇（余弦定理）", a:"16"},
+    {label:"正余弦定理", q:"b=6,c=8,A=90° → a²=〇（余弦定理）", a:"100"},
+    {label:"正余弦定理", q:"b=3,c=5,A=90° → a²=〇（余弦定理）", a:"34"},
+    {label:"正余弦定理", q:"a=b=c=4（正三角形）のとき cosA=〇/2（分子）", a:"1"},
+    {label:"正余弦定理", q:"a²=b²+c²−2bc cosA で b=2,c=3,cosA=0 → a²=〇", a:"13"},
+    {label:"正余弦定理", q:"b=8,c=6,A=60° → a²=〇（余弦定理）", a:"52"},
+    {label:"正余弦定理", q:"a=2,b=2,c=2√2 のとき cosC=〇（余弦定理）", a:"0"},
+    {label:"正余弦定理", q:"R=3, A=90° → a=〇", a:"6"},
+    {label:"正余弦定理", q:"a=8, sinA=1/2 → 外接円の半径R=〇", a:"8"},
+    {label:"正余弦定理", q:"b=5,c=5,A=120° → a²=〇（余弦定理）", a:"75"},
+    {label:"正余弦定理", q:"a=2√3, A=60° → 外接円の半径R=〇", a:"2"},
+    {label:"正余弦定理", q:"b=2,c=4,A=60° → a²=〇（余弦定理）", a:"12"},
+    {label:"正余弦定理", q:"b=3,c=3,A=120° → a²=〇（余弦定理）", a:"27"},
+    {label:"正余弦定理", q:"a=4, A=90° → 外接円の半径R=〇", a:"2"},
+    {label:"正余弦定理", q:"b=4,c=6,A=90° → a²=〇（余弦定理）", a:"52"},
+    {label:"正余弦定理", q:"a=b=c=6（正三角形）の外接円R=〇（正弦定理）", a:"6"},
+    {label:"正余弦定理", q:"b=4,c=4,a=4 → cosA=〇/2（分子）", a:"1"},
+    {label:"正余弦定理", q:"b=1,c=2,cosA=1/2 → a²=〇（余弦定理）", a:"3"},
+    {label:"面積", q:"S=(1/2)×4×6×sin30°=〇", a:"6"},
+    {label:"面積", q:"S=(1/2)×6×8×sin60°=〇√3（係数）", a:"12"},
+    {label:"面積", q:"S=(1/2)×5×4×sin90°=〇", a:"10"},
+    {label:"面積", q:"S=(1/2)×8×6×sin30°=〇", a:"12"},
+    {label:"面積", q:"S=(1/2)×3×4×sin90°=〇", a:"6"},
+    {label:"面積", q:"S=(1/2)×10×6×sin60°=〇√3（係数）", a:"15"},
+    {label:"面積", q:"S=(1/2)×2×4×sin90°=〇", a:"4"},
+    {label:"面積", q:"S=(1/2)×6×6×sin120°=〇√3（係数）", a:"9"},
+    {label:"面積", q:"S=(1/2)×4×8×sin30°=〇", a:"8"},
+    {label:"面積", q:"S=(1/2)×5×6×sin90°=〇", a:"15"},
+    {label:"面積", q:"b=3,c=4,A=60° のとき S=(1/2)×3×4×sin60°=〇√3（係数）", a:"3"},
+    {label:"面積", q:"b=6,c=4,A=90° のとき S=〇", a:"12"},
+    {label:"面積", q:"b=5,c=8,A=30° のとき S=〇", a:"10"},
+    {label:"面積", q:"b=4,c=4,A=60° のとき S=〇√3（係数）", a:"4"},
+    {label:"面積", q:"底辺8,高さ6 の三角形の面積は 〇", a:"24"},
+    {label:"面積", q:"底辺10,高さ4 の三角形の面積は 〇", a:"20"},
+    {label:"面積", q:"1辺6の正三角形の面積は 〇√3（係数）", a:"9"},
+    {label:"面積", q:"1辺4の正三角形の面積は 〇√3（係数）", a:"4"},
+    {label:"面積", q:"b=7,c=6,A=90° のとき S=〇", a:"21"},
+    {label:"面積", q:"S=(1/2)×12×5×sin90°=〇", a:"30"},
+    {label:"面積", q:"b=8,c=8,A=60° のとき S=〇√3（係数）", a:"16"},
+    {label:"面積", q:"S=(1/2)×4×6×sin150°=〇", a:"6"},
+    {label:"面積", q:"S=(1/2)×6×10×sin30°=〇", a:"15"},
+    {label:"面積", q:"b=9,c=4,A=30° のとき S=〇", a:"9"},
+    {label:"加法定理", q:"sin75°=sin(45°+30°)=（√6+√2）/〇（分母）", a:"4"},
+    {label:"加法定理", q:"sin15°=sin(45°−30°) の分子は √〇−√2（√の中）", a:"6"},
+    {label:"加法定理", q:"sin(A+B)=sinAcosB+cosAsinB で A=B=45° → sin90°=〇", a:"1"},
+    {label:"加法定理", q:"cos(A−B)=cosAcosB+sinAsinB で A=B=60° → cos0°=〇", a:"1"},
+    {label:"加法定理", q:"tanA=1, tanB=2 のとき tan(A+B)=−〇", a:"3"},
+    {label:"2倍角", q:"sinθ=3/5 のとき sin2θ=2sinθcosθ=〇/25（分子）", a:"24"},
+    {label:"2倍角", q:"cosθ=4/5 のとき cos2θ=2cos²θ−1=〇/25（分子）", a:"7"},
+    {label:"2倍角", q:"sinθ=5/13 のとき cos2θ=1−2sin²θ=〇/169（分子）", a:"119"},
+    {label:"2倍角", q:"cosθ=3/5 のとき sin2θ=2sinθcosθ=〇/25（分子）", a:"24"},
+    {label:"2倍角", q:"tanθ=2 のとき tan2θ=2tanθ/(1−tan²θ)=−〇/3（分子）", a:"4"},
+    {label:"2倍角", q:"sinθ=12/13 のとき sin2θ=〇/169（分子）", a:"120"},
+    {label:"2倍角", q:"cosθ=5/13 のとき cos2θ=〇/169（分子）", a:"119"},
+    {label:"2倍角", q:"sinθ=1/√2 のとき sin2θ=2sinθcosθ=〇", a:"1"},
+    {label:"2倍角", q:"tanθ=1/2 のとき tan2θ=2tanθ/(1−tan²θ)=〇/3（分子）", a:"4"},
+    {label:"2倍角", q:"cosθ=−3/5（第2象限）のとき cos2θ=2cos²θ−1=−〇/25（分子）", a:"7"},
+    {label:"半角", q:"cos60°=1/2 のとき sin²30°=(1−cos60°)/2=〇/4（分子）", a:"1"},
+    {label:"半角", q:"cos120°=−1/2 のとき sin²60°=(1−cos120°)/2=〇/4（分子）", a:"3"},
+    {label:"半角", q:"cos120°=−1/2 のとき cos²60°=(1+cos120°)/2=〇/4（分子）", a:"1"},
+    {label:"半角", q:"cos2θ=7/25 のとき sin²θ=(1−cos2θ)/2=〇/25（分子）", a:"9"},
+    {label:"半角", q:"cos2θ=7/25 のとき cos²θ=(1+cos2θ)/2=〇/25（分子）", a:"16"},
+  ],
+  bibun: [
+    {label:"導関数", q:"f(x)=x² → f'(x)=〇x", a:"2"},
+    {label:"導関数", q:"f(x)=x³ → f'(x)=〇x²", a:"3"},
+    {label:"導関数", q:"f(x)=x⁴ → f'(x)=〇x³", a:"4"},
+    {label:"導関数", q:"f(x)=3x² → f'(x)=〇x", a:"6"},
+    {label:"導関数", q:"f(x)=2x³ → f'(x)=〇x²", a:"6"},
+    {label:"導関数", q:"f(x)=5x² → f'(x)=〇x", a:"10"},
+    {label:"導関数", q:"f(x)=x²+3x → f'(x)=2x+〇", a:"3"},
+    {label:"導関数", q:"f(x)=x³+2x → f'(x)=3x²+〇", a:"2"},
+    {label:"導関数", q:"f(x)=x³−5x+1 → f'(x)=3x²−〇", a:"5"},
+    {label:"導関数", q:"f(x)=4x³+3x² → f'(x)=12x²+〇x", a:"6"},
+    {label:"導関数", q:"f(x)=x²+4x+7 → f'(x)=2x+〇", a:"4"},
+    {label:"導関数", q:"f(x)=−x²+6x → f'(x)=−2x+〇", a:"6"},
+    {label:"導関数", q:"f(x)=3x³−6x → f'(x)=9x²−〇", a:"6"},
+    {label:"導関数", q:"f(x)=x²+2x+1 → f'(1)=〇", a:"4"},
+    {label:"導関数", q:"f(x)=x³−3x → f'(1)=〇", a:"0"},
+    {label:"導関数", q:"f(x)=x²−4x+3 → f'(2)=〇", a:"0"},
+    {label:"導関数", q:"f(x)=2x²+x → f'(3)=〇", a:"13"},
+    {label:"導関数", q:"f(x)=x³+x² → f'(0)=〇", a:"0"},
+    {label:"導関数", q:"f(x)=x³ → f'(2)=〇", a:"12"},
+    {label:"導関数", q:"f(x)=3x²−2x+1 → f'(x)=6x−〇", a:"2"},
+    {label:"導関数", q:"f(x)=−2x³+3x² → f'(x)=−6x²+〇x", a:"6"},
+    {label:"導関数", q:"f(x)=x³−3x²+2 → f'(x)=3x²−〇x", a:"6"},
+    {label:"導関数", q:"f(x)=4x²−8x → f'(x)=8x−〇", a:"8"},
+    {label:"導関数", q:"f(x)=x⁴−2x² → f'(x)=4x³−〇x", a:"4"},
+    {label:"導関数", q:"f(x)=x²+5x−3 → f'(−1)=〇", a:"3"},
+    {label:"微分応用", q:"f(x)=x²−4x+1 の最小値は −〇", a:"3"},
+    {label:"微分応用", q:"f(x)=x²−6x+5 の最小値は −〇", a:"4"},
+    {label:"微分応用", q:"f(x)=−x²+4x−1 の最大値は 〇", a:"3"},
+    {label:"微分応用", q:"f(x)=x³−3x の x=1 での極値は −〇", a:"2"},
+    {label:"微分応用", q:"f(x)=x³−3x の x=−1 での極値は 〇", a:"2"},
+    {label:"微分応用", q:"f'(x)=3x²−3=0 の正の解は x=〇", a:"1"},
+    {label:"微分応用", q:"f'(x)=3x²−12=0 の正の解は x=〇", a:"2"},
+    {label:"微分応用", q:"f'(x)=2x−4=0 → x=〇", a:"2"},
+    {label:"微分応用", q:"f(x)=x³−12x の x=2 での極値は −〇", a:"16"},
+    {label:"微分応用", q:"f(x)=x³−12x の x=−2 での極値は 〇", a:"16"},
+    {label:"微分応用", q:"f(x)=x²−2x の極小値は −〇", a:"1"},
+    {label:"微分応用", q:"f(x)=−x²+6x の極大値は 〇", a:"9"},
+    {label:"微分応用", q:"f'(x)=3x²−6x=0 の正の解は x=〇", a:"2"},
+    {label:"微分応用", q:"f(x)=2x³−6x の x=1 での極値は −〇", a:"4"},
+    {label:"微分応用", q:"f(x)=2x³−6x の x=−1 での極値は 〇", a:"4"},
+    {label:"微分応用", q:"f(x)=x³−6x²+9x の x=1 での極値は 〇", a:"4"},
+    {label:"微分応用", q:"f(x)=x³−6x²+9x の x=3 での極値は 〇", a:"0"},
+    {label:"微分応用", q:"f'(x)=3x²−6x+3=0 の解は x=〇（重解）", a:"1"},
+    {label:"微分応用", q:"f(x)=x²+4x+3 の x=−2 での接線の傾きは 〇", a:"0"},
+    {label:"微分応用", q:"f(x)=x²+2x の x=1 での接線の傾きは 〇", a:"4"},
+    {label:"微分応用", q:"f(x)=x³ の x=2 での接線の傾きは 〇", a:"12"},
+    {label:"微分応用", q:"f(x)=x²−3x の x=3 での接線の傾きは 〇", a:"3"},
+    {label:"微分応用", q:"f(x)=3x² の x=2 での接線の傾きは 〇", a:"12"},
+    {label:"微分応用", q:"f(x)=x²−4x+3 の増加から減少に変わる x=〇", a:"2"},
+    {label:"微分応用", q:"f(x)=−x²+2x+3 の極大値は 〇", a:"4"},
+    {label:"不定積分", q:"∫x² dx = x³/〇 + C（分母）", a:"3"},
+    {label:"不定積分", q:"∫x³ dx = x⁴/〇 + C（分母）", a:"4"},
+    {label:"不定積分", q:"∫2x dx = 〇x² + C（係数）", a:"1"},
+    {label:"不定積分", q:"∫6x dx = 〇x² + C（係数）", a:"3"},
+    {label:"不定積分", q:"∫6x² dx = 〇x³ + C（係数）", a:"2"},
+    {label:"不定積分", q:"∫(2x+3) dx = x²+〇x + C", a:"3"},
+    {label:"不定積分", q:"∫(3x²+2x) dx = x³+〇x² + C", a:"1"},
+    {label:"不定積分", q:"∫(4x+6) dx = 2x²+〇x + C", a:"6"},
+    {label:"不定積分", q:"∫(x²+4x) dx = x³/3+〇x² + C（係数）", a:"2"},
+    {label:"不定積分", q:"∫(3x²−6x+2) dx = x³−3x²+〇x + C", a:"2"},
+    {label:"不定積分", q:"∫5 dx = 〇x + C", a:"5"},
+    {label:"不定積分", q:"∫(x+1)² dx = x³/3+x²+〇x + C", a:"1"},
+    {label:"不定積分", q:"∫(2x²+1) dx = 2x³/3+〇x + C（係数）", a:"1"},
+    {label:"不定積分", q:"∫(6x²−4x) dx = 2x³−〇x² + C", a:"2"},
+    {label:"不定積分", q:"∫(x²+2x−3) dx = x³/3+x²−〇x + C", a:"3"},
+    {label:"不定積分", q:"∫(9x²+6x) dx = 3x³+〇x² + C", a:"3"},
+    {label:"不定積分", q:"∫(4x+2) dx = 2x²+〇x + C", a:"2"},
+    {label:"不定積分", q:"∫(x²+x+1) dx = x³/3+x²/2+〇x + C（係数）", a:"1"},
+    {label:"不定積分", q:"∫(x−1)² dx = x³/3−x²+〇x + C", a:"1"},
+    {label:"不定積分", q:"∫(2x³+3x²) dx = x⁴/2+〇x³ + C（係数）", a:"1"},
+    {label:"不定積分", q:"∫(x²−x) dx = x³/3−x²/〇 + C（分母）", a:"2"},
+    {label:"不定積分", q:"∫(4x³+6x²) dx = x⁴+〇x³ + C（係数）", a:"2"},
+    {label:"不定積分", q:"∫(2x+1) dx = x²+〇x + C", a:"1"},
+    {label:"不定積分", q:"∫(x²−2x+1) dx = x³/3−x²+〇x + C", a:"1"},
+    {label:"不定積分", q:"∫(6x+4) dx = 3x²+〇x + C", a:"4"},
+    {label:"定積分", q:"₀∫¹ x dx = 〇/2（分子）", a:"1"},
+    {label:"定積分", q:"₀∫² x dx = 〇", a:"2"},
+    {label:"定積分", q:"₀∫³ x² dx = 〇", a:"9"},
+    {label:"定積分", q:"₁∫³ 2x dx = 〇", a:"8"},
+    {label:"定積分", q:"₀∫² 3x² dx = 〇", a:"8"},
+    {label:"定積分", q:"₀∫¹ 3x² dx = 〇", a:"1"},
+    {label:"定積分", q:"₋₁∫¹ x² dx = 〇/3（分子）", a:"2"},
+    {label:"定積分", q:"₀∫² (x+1) dx = 〇", a:"4"},
+    {label:"定積分", q:"₁∫² (2x−1) dx = 〇", a:"2"},
+    {label:"定積分", q:"₀∫² x² dx = 〇/3（分子）", a:"8"},
+    {label:"定積分", q:"₀∫³ x² dx − ₀∫¹ x² dx = 〇", a:"8"},
+    {label:"定積分", q:"₋₁∫² 3x² dx = 〇", a:"9"},
+    {label:"定積分", q:"₀∫² (3x²+2x) dx = 〇", a:"12"},
+    {label:"定積分", q:"₀∫¹ (x²+x) dx = 〇/6（分子）", a:"5"},
+    {label:"面積", q:"y=x², x軸, x=0〜2 で囲まれた面積は 〇/3（分子）", a:"8"},
+    {label:"面積", q:"y=x²−1, x軸 で囲まれた面積は 〇/3（分子）", a:"4"},
+    {label:"面積", q:"y=x²−4, x軸 で囲まれた面積は 〇/3（分子）", a:"32"},
+    {label:"面積", q:"y=−x²+1, x軸 で囲まれた面積は 〇/3（分子）", a:"4"},
+    {label:"面積", q:"y=x(x−2), x軸 で囲まれた面積は 〇/3（分子）", a:"4"},
+    {label:"面積", q:"y=x(x−4), x軸 で囲まれた面積は 〇/3（分子）", a:"32"},
+    {label:"面積", q:"y=x²−2x, x軸 で囲まれた面積は 〇/3（分子）", a:"4"},
+    {label:"面積", q:"y=−x²+4x, x軸 で囲まれた面積は 〇/3（分子）", a:"32"},
+    {label:"面積", q:"y=x²と y=x で囲まれた面積は 〇/6（分子）", a:"1"},
+    {label:"面積", q:"y=x²と y=2x で囲まれた面積は 〇/3（分子）", a:"4"},
+    {label:"面積", q:"y=x²と y=4 で囲まれた面積は 〇/3（分子）", a:"32"},
+  ],
+  kakuritsu: [
+    {label:"場合の数", q:"₅P₂ = 〇", a:"20"},
+    {label:"場合の数", q:"₅P₃ = 〇", a:"60"},
+    {label:"場合の数", q:"₆P₂ = 〇", a:"30"},
+    {label:"場合の数", q:"₆P₃ = 〇", a:"120"},
+    {label:"場合の数", q:"₇P₂ = 〇", a:"42"},
+    {label:"場合の数", q:"₄P₄ = 〇", a:"24"},
+    {label:"場合の数", q:"₅C₂ = 〇", a:"10"},
+    {label:"場合の数", q:"₆C₂ = 〇", a:"15"},
+    {label:"場合の数", q:"₆C₃ = 〇", a:"20"},
+    {label:"場合の数", q:"₇C₂ = 〇", a:"21"},
+    {label:"場合の数", q:"₈C₂ = 〇", a:"28"},
+    {label:"場合の数", q:"₈C₃ = 〇", a:"56"},
+    {label:"場合の数", q:"₁₀C₃ = 〇", a:"120"},
+    {label:"場合の数", q:"₉C₂ = 〇", a:"36"},
+    {label:"場合の数", q:"5人を1列に並べる方法は 〇通り", a:"120"},
+    {label:"場合の数", q:"6人から3人選ぶ組合せは 〇通り", a:"20"},
+    {label:"場合の数", q:"4人が円形に並ぶ方法は 〇通り", a:"6"},
+    {label:"場合の数", q:"5人が円形に並ぶ方法は 〇通り", a:"24"},
+    {label:"場合の数", q:"6人が円形に並ぶ方法は 〇通り", a:"120"},
+    {label:"場合の数", q:"男3女2から2人選ぶ。両方男の選び方は 〇通り", a:"3"},
+    {label:"場合の数", q:"赤3青2白1の6個から2個選ぶ組合せは 〇通り", a:"15"},
+    {label:"場合の数", q:"₁₀C₂ = 〇", a:"45"},
+    {label:"場合の数", q:"₇C₃ = 〇", a:"35"},
+    {label:"場合の数", q:"A,B,C,D,Eの5文字から3文字選んで並べる方法は 〇通り", a:"60"},
+    {label:"場合の数", q:"3人が円形に並ぶ方法は 〇通り", a:"2"},
+    {label:"確率応用", q:"コインを3回投げる。表がちょうど2回出る確率は 〇/8（分子）", a:"3"},
+    {label:"確率応用", q:"コインを4回投げる。表がちょうど2回出る確率は 〇/16（分子）", a:"6"},
+    {label:"確率応用", q:"コインを5回投げる。表がちょうど3回出る確率の分子は 〇（分母32）", a:"10"},
+    {label:"確率応用", q:"サイコロを3回投げる。1の目がちょうど1回出る確率の分子は 〇（分母216）", a:"75"},
+    {label:"確率応用", q:"コインを4回投げる。表がちょうど3回出る確率は 〇/16（分子）", a:"4"},
+    {label:"確率応用", q:"コインを4回投げる。4回とも表が出る確率は 1/〇（分母）", a:"16"},
+    {label:"確率応用", q:"赤3青2の袋から1個取り出して戻す。これを2回行い2回とも赤の確率は 〇/25（分子）", a:"9"},
+    {label:"確率応用", q:"赤3青2の袋から1個ずつ2回取り出す（戻さない）。1回目赤のとき2回目も赤の確率は 〇/4（分子）", a:"1"},
+    {label:"確率応用", q:"男4女3の7人から2人を選ぶ。1人目が男のとき2人目も男の確率は 〇/6（分子）", a:"3"},
+    {label:"確率応用", q:"当たり3本はずれ7本のくじから1本引いて当たった。残り9本から引くとき当たりの確率は 〇/9（分子）", a:"2"},
+    {label:"確率応用", q:"A,B2人が独立に的を射る。P(A)=1/2, P(B)=1/3 のとき両方当たる確率は 1/〇（分母）", a:"6"},
+    {label:"確率応用", q:"A,B2人が独立に問題を解く。P(A)=1/3, P(B)=1/4 のとき両方解ける確率は 1/〇（分母）", a:"12"},
+    {label:"確率応用", q:"A,B2人が独立に試験に合格する。P(A)=2/3, P(B)=3/4 のとき両方不合格の確率は 1/〇（分母）", a:"12"},
+    {label:"確率応用", q:"赤4青2の袋から2個取り出す（戻さない）。1個目が赤のとき2個目も赤の確率は 〇/5（分子）", a:"3"},
+    {label:"確率応用", q:"赤5青5の袋から2回取り出す（戻さない）。1回目赤のとき2回目も赤の確率は 〇/9（分子）", a:"4"},
+    {label:"確率応用", q:"コインを3回投げる。3回とも裏が出る確率は 1/〇（分母）", a:"8"},
+    {label:"確率応用", q:"サイコロを4回投げる。6の目がちょうど1回出る確率の分子は 〇（分母1296）", a:"500"},
+    {label:"確率応用", q:"A,B2人が独立にゲームに勝つ。P(A)=1/2, P(B)=1/4 のとき両方勝つ確率は 1/〇（分母）", a:"8"},
+    {label:"確率応用", q:"コインを5回投げる。5回とも表が出る確率は 1/〇（分母）", a:"32"},
+    {label:"確率応用", q:"コインを6回投げる。表がちょうど3回出る確率の分子は 〇（分母64）", a:"20"},
+    {label:"確率応用", q:"赤2青4の袋から2回取り出す（戻さない）。1回目青のとき2回目も青の確率は 〇/5（分子）", a:"3"},
+    {label:"確率応用", q:"当たり2本はずれ8本のくじから1本引いてはずれた。残り9本から引くとき当たりの確率は 〇/9（分子）", a:"2"},
+    {label:"確率応用", q:"A,B,C3人が独立に問題を解く。P(A)=1/2, P(B)=1/3, P(C)=1/4 のとき3人とも解ける確率は 1/〇（分母）", a:"24"},
+    {label:"確率応用", q:"袋に赤3青3白4の10個。2回取り出す（戻さない）。1回目赤のとき2回目も赤の確率は 〇/9（分子）", a:"2"},
+    {label:"確率応用", q:"A,B2人が独立に的を射る。P(A)=1/2, P(B)=1/3 のとき少なくとも1人当たる確率は 〇/6（分子）", a:"5"},
+    {label:"期待値", q:"1/2で+2点, 1/2で0点 → 期待値は 〇", a:"1"},
+    {label:"期待値", q:"1/3で+6点, 2/3で0点 → 期待値は 〇", a:"2"},
+    {label:"期待値", q:"1/4で+8点, 3/4で0点 → 期待値は 〇", a:"2"},
+    {label:"期待値", q:"1/6で+6点, 5/6で0点 → 期待値は 〇", a:"1"},
+    {label:"期待値", q:"サイコロ1回。出た目の期待値は 〇", a:"3"},
+    {label:"期待値", q:"二項分布 B(6,1/3) の期待値は 〇", a:"2"},
+    {label:"期待値", q:"二項分布 B(9,1/3) の期待値は 〇", a:"3"},
+    {label:"期待値", q:"二項分布 B(12,1/4) の期待値は 〇", a:"3"},
+    {label:"期待値", q:"二項分布 B(10,2/5) の期待値は 〇", a:"4"},
+    {label:"期待値", q:"二項分布 B(4,1/2) の期待値は 〇", a:"2"},
+    {label:"期待値", q:"二項分布 B(4,1/2) の分散は 〇", a:"1"},
+    {label:"期待値", q:"二項分布 B(9,1/3) の分散は 〇（整数）", a:"2"},
+    {label:"期待値", q:"二項分布 B(16,1/4) の期待値は 〇", a:"4"},
+    {label:"期待値", q:"二項分布 B(20,1/5) の期待値は 〇", a:"4"},
+    {label:"期待値", q:"1/2で+4点, 1/4で+2点, 1/4で0点 → 期待値は 〇", a:"3"},
+    {label:"期待値", q:"1/3で+3点, 2/3で−〇点 → 期待値=0 のとき〇", a:"1"},
+    {label:"期待値", q:"二項分布 B(8,1/4) の期待値は 〇", a:"2"},
+    {label:"期待値", q:"二項分布 B(100,1/5) の期待値は 〇", a:"20"},
+    {label:"期待値", q:"二項分布 B(30,1/3) の期待値は 〇", a:"10"},
+    {label:"統計", q:"データ 3,7,8 の平均値は 〇", a:"6"},
+    {label:"統計", q:"データ 1,5,9,9,6 の平均値は 〇", a:"6"},
+    {label:"統計", q:"データ 4,7,13 の平均値は 〇", a:"8"},
+    {label:"統計", q:"データ 5,8,11,4,2 の平均値は 〇", a:"6"},
+    {label:"統計", q:"データ 7,2,8,1,7 の平均値は 〇", a:"5"},
+    {label:"統計", q:"データ 8,3,13,6 の平均値は 〇", a:"7"},
+    {label:"統計", q:"データ 3,7,9,12,15 の中央値は 〇", a:"9"},
+    {label:"統計", q:"データ 4,6,8,10 の中央値は 〇", a:"7"},
+    {label:"統計", q:"データ 1,3,5,7,9,11,13 の中央値は 〇", a:"7"},
+    {label:"統計", q:"データ 2,6,8,12 の中央値は 〇", a:"7"},
+    {label:"統計", q:"データ 5,7,9,11,13 の中央値は 〇", a:"9"},
+    {label:"統計", q:"データ 3,6,9,12,15,18 の中央値は 〇", a:"10"},
+    {label:"統計", q:"データ 1,2,2,3,4 の最頻値は 〇", a:"2"},
+    {label:"統計", q:"データ 3,3,3,5,7 の最頻値は 〇", a:"3"},
+    {label:"統計", q:"データ 2,4,4,4,6,8 の最頻値は 〇", a:"4"},
+    {label:"統計", q:"データ 1,1,2,3,3,3,4 の最頻値は 〇", a:"3"},
+    {label:"統計", q:"データ 5,5,6,7,7,7,8 の最頻値は 〇", a:"7"},
+    {label:"統計", q:"データ 2,2,2,4,6,8,10 の最頻値は 〇", a:"2"},
+    {label:"統計", q:"データ 1,3,5,7,9,11,13 のQ1は 〇", a:"3"},
+    {label:"統計", q:"データ 1,3,5,7,9,11,13 のQ3は 〇", a:"11"},
+    {label:"統計", q:"データ 1,3,5,7,9,11,13 の四分位範囲は 〇", a:"8"},
+    {label:"統計", q:"データ 2,5,7,9,12,14,17 の四分位範囲は 〇", a:"9"},
+    {label:"統計", q:"データ 3,4,7,8,11,13,15 の四分位範囲は 〇", a:"9"},
+    {label:"統計", q:"データ 2,4,6,8,10,12,14 の四分位範囲は 〇", a:"8"},
+    {label:"統計", q:"データ 4,5,8,9,11,14,16 の四分位範囲は 〇", a:"9"},
+    {label:"統計", q:"データ 1,2,3,4,5 の分散は 〇", a:"2"},
+    {label:"統計", q:"データ 2,4,6,8,10 の分散は 〇", a:"8"},
+    {label:"統計", q:"データ 2,2,4,6,6 の分散は 〇", a:"2"},
+  ],
+  vector: [
+    {label:"ベクトル", q:"a=(3,4) の大きさ |a|=〇", a:"5"},
+    {label:"ベクトル", q:"a=(5,12) の大きさ |a|=〇", a:"13"},
+    {label:"ベクトル", q:"a=(6,8) の大きさ |a|=〇", a:"10"},
+    {label:"ベクトル", q:"a=(8,15) の大きさ |a|=〇", a:"17"},
+    {label:"ベクトル", q:"a=(2,3), b=(1,4) → a·b=〇", a:"14"},
+    {label:"ベクトル", q:"a=(3,2), b=(2,3) → a·b=〇", a:"12"},
+    {label:"ベクトル", q:"a=(4,1), b=(1,4) → a·b=〇", a:"8"},
+    {label:"ベクトル", q:"a=(5,2), b=(2,5) → a·b=〇", a:"20"},
+    {label:"ベクトル", q:"a=(1,3), b=(3,1) → a·b=〇", a:"6"},
+    {label:"ベクトル", q:"a=(2,4), b=(4,2) → a·b=〇", a:"16"},
+    {label:"ベクトル", q:"a=(3,4), b=(4,〇) が垂直 → 〇=−3", a:"-3"},
+    {label:"ベクトル", q:"a=(2,1), b=(1,〇) が垂直 → 〇=−2", a:"-2"},
+    {label:"ベクトル", q:"a=(5,2), b=(2,〇) が垂直 → 〇=−5", a:"-5"},
+    {label:"ベクトル", q:"a=(1,2), b=(2,1) → a·b=〇", a:"4"},
+    {label:"ベクトル", q:"a=(3,0), b=(0,4) → |a+b|=〇", a:"5"},
+    {label:"ベクトル", q:"a=(0,5), b=(12,0) → |a+b|=〇", a:"13"},
+    {label:"ベクトル", q:"a=(2,3)+b=(3,2) のx成分は 〇", a:"5"},
+    {label:"ベクトル", q:"a=(5,4)−b=(2,1) のx成分は 〇", a:"3"},
+    {label:"ベクトル", q:"|a|=3, |b|=4, a·b=6 → cosθ=〇/2（分子）", a:"1"},
+    {label:"ベクトル", q:"|a|=2, |b|=3, a·b=3 → cosθ=〇/2（分子）", a:"1"},
+    {label:"ベクトル", q:"|a|=4, |b|=4, a·b=8 → cosθ=〇/2（分子）", a:"1"},
+    {label:"ベクトル", q:"a=(1,0), b=(0,1) → a·b=〇", a:"0"},
+    {label:"ベクトル", q:"a=(4,0), b=(0,3) → |a+b|=〇", a:"5"},
+    {label:"ベクトル", q:"a=(6,8) の単位ベクトルのx成分は 〇/10（分子）", a:"6"},
+    {label:"ベクトル", q:"a=(3,4), b=(3,4) → a·b=〇", a:"25"},
+    {label:"ベクトル", q:"a=(7,24) の大きさ |a|=〇", a:"25"},
+    {label:"ベクトル", q:"a=(9,12) の大きさ |a|=〇", a:"15"},
+    {label:"ベクトル", q:"a=(1,1), b=(1,1) → a·b=〇", a:"2"},
+    {label:"ベクトル", q:"a=(6,1), b=(1,〇) が垂直 → 〇=−6", a:"-6"},
+    {label:"ベクトル", q:"|a|=5, |b|=4, a·b=10 → cosθ=〇/2（分子）", a:"1"},
+    {label:"ベクトル", q:"a=(2,6), b=(3,1) → a·b=〇", a:"12"},
+    {label:"ベクトル", q:"a=(0,4), b=(3,0) → |a+b|=〇", a:"5"},
+    {label:"ベクトル", q:"|a|=6, |b|=4, a·b=12 → cosθ=〇/2（分子）", a:"1"},
+    {label:"等差数列", q:"初項2, 公差3 の第5項は 〇", a:"14"},
+    {label:"等差数列", q:"初項3, 公差4 の第6項は 〇", a:"23"},
+    {label:"等差数列", q:"初項5, 公差−2 の第5項は 〇", a:"-3"},
+    {label:"等差数列", q:"初項1, 公差6 の第4項は 〇", a:"19"},
+    {label:"等差数列", q:"数列 3,7,11,15,… の第10項は 〇", a:"39"},
+    {label:"等差数列", q:"数列 2,5,8,11,… の第8項は 〇", a:"23"},
+    {label:"等差数列", q:"数列 10,7,4,1,… の第6項は 〇", a:"-5"},
+    {label:"等差数列", q:"初項4, 末項40, 公差4 → 項数は 〇", a:"10"},
+    {label:"等差数列", q:"第3項=7, 第7項=19 → 公差は 〇", a:"3"},
+    {label:"等差数列", q:"初項2, 公差3 の第n項が29 → n=〇", a:"10"},
+    {label:"等差数列", q:"初項−3, 公差5 の第5項は 〇", a:"17"},
+    {label:"等差数列", q:"第5項=20, 公差=3 → 初項は 〇", a:"8"},
+    {label:"等差数列", q:"数列 1,4,7,10,… の第7項は 〇", a:"19"},
+    {label:"等差数列", q:"初項10, 公差−3 の第6項は 〇", a:"-5"},
+    {label:"等差数列", q:"第2項=5, 第5項=14 → 公差は 〇", a:"3"},
+    {label:"等差数列", q:"初項3, 公差7 の第5項は 〇", a:"31"},
+    {label:"等差数列", q:"数列 5,9,13,17,… の第6項は 〇", a:"25"},
+    {label:"等比数列", q:"初項2, 公比3 の第5項は 〇", a:"162"},
+    {label:"等比数列", q:"初項3, 公比2 の第6項は 〇", a:"96"},
+    {label:"等比数列", q:"初項1, 公比4 の第4項は 〇", a:"64"},
+    {label:"等比数列", q:"初項5, 公比2 の第5項は 〇", a:"80"},
+    {label:"等比数列", q:"数列 2,6,18,54,… の第6項は 〇", a:"486"},
+    {label:"等比数列", q:"数列 3,6,12,24,… の第7項は 〇", a:"192"},
+    {label:"等比数列", q:"初項4, 公比3 の第4項は 〇", a:"108"},
+    {label:"等比数列", q:"初項2, 公比4 の第4項は 〇", a:"128"},
+    {label:"等比数列", q:"第2項=6, 第3項=18 → 公比は 〇", a:"3"},
+    {label:"等比数列", q:"初項3, 公比3 の第5項は 〇", a:"243"},
+    {label:"等比数列", q:"初項2, 公比2 の第8項は 〇", a:"256"},
+    {label:"等比数列", q:"初項1, 公比−2 の第4項は −〇", a:"8"},
+    {label:"等比数列", q:"初項6, 公比2 の第5項は 〇", a:"96"},
+    {label:"等比数列", q:"初項1, 公比5 の第4項は 〇", a:"125"},
+    {label:"等比数列", q:"数列 4,8,16,32,… の第6項は 〇", a:"128"},
+    {label:"等比数列", q:"初項2, 公比5 の第4項は 〇", a:"250"},
+    {label:"階差数列", q:"数列 1,3,6,10,15,〇 の次の項は 〇", a:"21"},
+    {label:"階差数列", q:"数列 2,5,9,14,20,〇 の次の項は 〇", a:"27"},
+    {label:"階差数列", q:"数列 1,2,4,7,11,〇 の次の項は 〇", a:"16"},
+    {label:"階差数列", q:"数列 0,1,3,6,10,〇 の次の項は 〇", a:"15"},
+    {label:"階差数列", q:"数列 3,5,8,12,17,〇 の次の項は 〇", a:"23"},
+    {label:"階差数列", q:"階差が 1,2,3,4,… の数列。初項2 の第5項は 〇", a:"12"},
+    {label:"階差数列", q:"階差が 2,4,6,8,… の数列。初項1 の第4項は 〇", a:"13"},
+    {label:"階差数列", q:"数列 1,4,9,16,25,〇 の次の項は 〇", a:"36"},
+    {label:"階差数列", q:"数列 2,3,5,8,12,〇 の次の項は 〇", a:"17"},
+    {label:"階差数列", q:"数列 1,2,4,8,16,〇 の次の項は 〇", a:"32"},
+    {label:"階差数列", q:"数列 1,3,7,13,21,〇 の次の項は 〇", a:"31"},
+    {label:"階差数列", q:"数列 2,4,7,11,16,〇 の次の項は 〇", a:"22"},
+    {label:"階差数列", q:"数列 5,6,8,11,15,〇 の次の項は 〇", a:"20"},
+    {label:"階差数列", q:"階差が 3,5,7,9,… の数列。初項1 の第5項は 〇", a:"25"},
+    {label:"階差数列", q:"数列 1,2,5,10,17,〇 の次の項は 〇", a:"26"},
+    {label:"階差数列", q:"数列 0,3,8,15,24,〇 の次の項は 〇", a:"35"},
+    {label:"漸化式", q:"aₙ₊₁ = aₙ+3, a₁=1 → a₅=〇", a:"13"},
+    {label:"漸化式", q:"aₙ₊₁ = aₙ+4, a₁=2 → a₅=〇", a:"18"},
+    {label:"漸化式", q:"aₙ₊₁ = 2aₙ, a₁=3 → a₄=〇", a:"24"},
+    {label:"漸化式", q:"aₙ₊₁ = 2aₙ, a₁=1 → a₅=〇", a:"16"},
+    {label:"漸化式", q:"aₙ₊₁ = 3aₙ, a₁=2 → a₄=〇", a:"54"},
+    {label:"漸化式", q:"aₙ₊₁ = aₙ+5, a₁=0 → a₆=〇", a:"25"},
+    {label:"漸化式", q:"aₙ₊₁ = 2aₙ+1, a₁=1 → a₃=〇", a:"7"},
+    {label:"漸化式", q:"aₙ₊₁ = aₙ+2, a₁=3 → a₆=〇", a:"13"},
+    {label:"漸化式", q:"aₙ₊₁ = 3aₙ, a₁=1 → a₄=〇", a:"27"},
+    {label:"漸化式", q:"aₙ₊₁ = 2aₙ−1, a₁=2 → a₃=〇", a:"5"},
+    {label:"漸化式", q:"aₙ₊₁ = aₙ+6, a₁=1 → a₅=〇", a:"25"},
+    {label:"漸化式", q:"aₙ₊₁ = 2aₙ, a₁=5 → a₄=〇", a:"40"},
+    {label:"漸化式", q:"aₙ₊₁ = aₙ+7, a₁=0 → a₅=〇", a:"28"},
+    {label:"漸化式", q:"aₙ₊₁ = 3aₙ, a₁=4 → a₃=〇", a:"36"},
+    {label:"漸化式", q:"aₙ₊₁ = aₙ+9, a₁=1 → a₅=〇", a:"37"},
+    {label:"漸化式", q:"aₙ₊₁ = 2aₙ+2, a₁=1 → a₄=〇", a:"22"},
+    {label:"漸化式", q:"aₙ₊₁ = 3aₙ−2, a₁=1 → a₃=〇", a:"1"},
+  ],
+};
+
+// ===== UNIT CONFIG =====
+const blackUnits = {
+  suushiki: {name:'数と式', icon:'✏️', label:'Numbers'},
+  niji:     {name:'2次関数', icon:'📈', label:'Quadratic'},
+  sankaku:  {name:'三角比', icon:'📐', label:'Trigonometry'},
+  data:     {name:'データの分析', icon:'📊', label:'Data'},
+  baai:     {name:'場合の数・確率', icon:'🎲', label:'Probability'},
+};
+const redUnits = {
+  shiki:    {name:'式と方程式', icon:'✏️', label:'Equations'},
+  kansu:    {name:'関数', icon:'📈', label:'Functions'},
+  zukei:    {name:'図形・三角比', icon:'📐', label:'Geometry'},
+  kakuritsu:{name:'確率・統計', icon:'🎲', label:'Probability'},
+  vector:   {name:'ベクトル・数列', icon:'🔢', label:'Vectors'},
+  bibun:    {name:'微分・積分', icon:'∫', label:'Calculus'},
+};
+
+function getCurrentDB() { return currentMode === 'black' ? blackDB : redDB; }
+function getCurrentUnits() { return currentMode === 'black' ? blackUnits : redUnits; }
+function getCurrentUnitKeys() { return Object.keys(getCurrentUnits()); }
+
+function renderUnitBtns() {
+  const container = document.getElementById('unitBtns');
+  container.innerHTML = '';
+  const units = getCurrentUnits();
+  const keys = Object.keys(units);
+  keys.forEach(key => {
+    const u = units[key];
+    const btn = document.createElement('button');
+    btn.className = 'unit-card' + (state.unit === key ? ' active' : '');
+    btn.dataset.val = key;
+    btn.innerHTML = `<span class="uc-icon">${u.icon}</span><span>${u.name}</span><span class="uc-label">${u.label}</span>`;
+    btn.onclick = () => setUnit(key);
+    container.appendChild(btn);
+  });
+  // All button
+  const allBtn = document.createElement('button');
+  allBtn.className = 'unit-card all-card' + (state.unit === 'all' ? ' active' : '');
+  allBtn.dataset.val = 'all';
+  allBtn.innerHTML = `<span class="uc-icon">🌐</span><span>全単元</span><span class="uc-label">All Units</span>`;
+  allBtn.onclick = () => setUnit('all');
+  container.appendChild(allBtn);
+}
+
+// ===== GAME STATE =====
+let state = {
+  players:1, totalQ:8, passMax:3, unit:'all',
+  currentQ:0, currentPlayer:0,
+  timeLeft:100, timerRunning:false, timerInterval:null,
+  passUsed:0, questions:[], completedQ:[],
+  currentInput:'',
+  questionHistory:[], // {q, unitKey, label, answer, status:'cleared'|'passed'|'failed'}
+};
+
+function setPlayers(n) {
+  state.players = n;
+  document.querySelectorAll('#playerBtns .sel-btn').forEach(b => b.classList.toggle('active', parseInt(b.dataset.val)===n));
+}
+function setUnit(u) {
+  state.unit = u;
+  document.querySelectorAll('#unitBtns .unit-card').forEach(b => b.classList.toggle('active', b.dataset.val===u));
+}
+function changeCount(d) {
+  state.totalQ = Math.max(1, Math.min(20, state.totalQ+d));
+  document.getElementById('countDisplay').textContent = state.totalQ;
+}
+function changePass(d) {
+  state.passMax = Math.max(0, Math.min(10, state.passMax+d));
+  document.getElementById('passDisplay').textContent = state.passMax;
+}
+
+function generateQuestions(totalQ, unit) {
+  const db = getCurrentDB();
+  const keys = getCurrentUnitKeys();
+  const activeKeys = unit === 'all' ? keys : [unit];
+  const pool = [];
+  for (const k of activeKeys) {
+    if (db[k]) for (const q of db[k]) pool.push({...q, unitKey:k});
+  }
+  const shuffled = [...pool].sort(() => Math.random()-0.5);
+  const result = [];
+  for (let i=0; i<totalQ; i++) result.push({...shuffled[i % shuffled.length], index:i, assignedPlayer: i % state.players});
+  return result;
+}
+
+function getUnitName(unitKey) {
+  const units = getCurrentUnits();
+  return units[unitKey] ? units[unitKey].name : unitKey;
+}
+
+function startGame() {
+  clearInterval(state.timerInterval);
+  state.questions = generateQuestions(state.totalQ, state.unit);
+  state.currentQ=0; state.currentPlayer=0;
+  state.timeLeft=100; state.passUsed=0;
+  state.timerRunning=false; state.currentInput='';
+  state.completedQ = new Array(state.totalQ).fill(false);
+  state.questionHistory = [];
+  // タイマー表示を100秒にリセット
+  const td = document.getElementById('timerDisplay');
+  if (td) { td.textContent='100'; td.className='timer-display'; }
+  const pb = document.getElementById('progressBar');
+  if (pb) pb.style.width='100%';
+  showQSelectScreen();
+}
+
+function showQSelectScreen() {
+  stopTimer();
+  showScreen('qSelectScreen');
+  renderQSelectScreen();
+}
+
+function startTimerGlobal() {
+  clearInterval(state.timerInterval);
+  state.timerRunning = true;
+  state.timerInterval = setInterval(() => {
+    if (!state.timerRunning) return;
+    state.timeLeft -= 0.1;
+    if (state.timeLeft <= 0) {
+      state.timeLeft=0; clearInterval(state.timerInterval);
+      updateTimerDisplay(); triggerFail(); return;
+    }
+    updateTimerDisplay();
+  }, 100);
+}
+
+function updateQsTimerDisplay() {
+  const el = document.getElementById('qsTimerDisplay');
+  if (!el) return;
+  el.textContent = Math.ceil(state.timeLeft);
+  const bar = document.getElementById('qsProgressBar');
+  if (bar) bar.style.width = `${(state.timeLeft/100)*100}%`;
+  if (state.timeLeft<=15) el.className='qs-timer-val danger';
+  else if (state.timeLeft<=30) el.className='qs-timer-val warning';
+  else el.className='qs-timer-val';
+}
+
+function renderQSelectScreen() {
+  const doneCount = state.completedQ.filter(Boolean).length;
+  document.getElementById('qsDoneCount').textContent = `${doneCount} / ${state.totalQ} 問完了`;
+  document.getElementById('qsPlayerInfo').textContent = `Player ${state.currentPlayer+1} の番`;
+  document.getElementById('qsCiPlayer').textContent = `Player ${state.currentPlayer+1}`;
+
+  // パス残り表示
+  const qsPassInfo = document.getElementById('qsPassInfo');
+  const qsPassDots = document.getElementById('qsPassDots');
+  const qsPassNum  = document.getElementById('qsPassNum');
+  if (state.passMax === 0) {
+    qsPassInfo.style.display = 'none';
+  } else {
+    qsPassInfo.style.display = '';
+    const remain = state.passMax - state.passUsed;
+    qsPassNum.textContent = remain;
+    qsPassNum.style.color = remain <= 0 ? 'var(--text2)' : 'var(--accent2)';
+    qsPassDots.innerHTML = '';
+    const showMax = Math.min(state.passMax, 10);
+    for (let i = 0; i < showMax; i++) {
+      const d = document.createElement('div');
+      d.style.cssText = `width:10px;height:10px;border-radius:50%;transition:all 0.2s;${i < remain
+        ? 'background:linear-gradient(135deg,var(--grad1),var(--grad2));box-shadow:0 0 5px rgba(255,100,0,0.5);'
+        : 'background:var(--surface2);border:1.5px solid var(--border);opacity:0.4;'}`;
+      qsPassDots.appendChild(d);
+    }
+  }
+  const container = document.getElementById('qsLevelSections');
+  container.innerHTML = '';
+  const section = document.createElement('div');
+  section.className = 'qs-level-section';
+  const header = document.createElement('div');
+  header.className = 'qs-level-header';
+  header.innerHTML = `<span class="qs-lv-badge">問題一覧</span><span class="qs-lv-count">${state.totalQ}問</span>`;
+  section.appendChild(header);
+  const row = document.createElement('div');
+  row.className = 'qs-cards-row';
+  state.questions.forEach((q, qi) => {
+    const done = state.completedQ[qi];
+    const card = document.createElement('button');
+    card.className = 'qs-card' + (done?' done':'');
+    card.disabled = done;
+    card.innerHTML = `<div class="qs-card-num">Q${qi+1}</div><div class="qs-card-label">${q.label}</div>`;
+    if (!done) card.onclick = () => selectQuestion(qi);
+    row.appendChild(card);
+  });
+  section.appendChild(row);
+  container.appendChild(section);
+}
+
+function selectQuestion(qi) {
+  state.currentQ = qi;
+  stopTimer();
+  showTransition();
+}
+
+function showTransition() {
+  stopTimer();
+  showScreen('transScreen');
+  const q = state.questions[state.currentQ];
+  document.getElementById('transPlayer').textContent = `Player ${state.currentPlayer+1}`;
+  document.getElementById('transQnum').textContent = `Q${state.currentQ+1} — ${getUnitName(q.unitKey)} / ${q.label}`;
+  let count = 3;
+  document.getElementById('transCountdown').textContent = count;
+  const iv = setInterval(() => {
+    count--;
+    if (count<=0) { clearInterval(iv); showGameScreen(); }
+    else {
+      const el = document.getElementById('transCountdown');
+      el.textContent=count; el.style.animation='none'; void el.offsetWidth;
+      el.style.animation='countPulse 1s ease-in-out';
+    }
+  }, 800);
+}
+
+function showGameScreen() {
+  showScreen('gameScreen');
+  renderQuestion();
+  startTimerGlobal();
+}
+
+function renderQuestion() {
+  const q = state.questions[state.currentQ];
+  const done = state.completedQ.filter(Boolean).length;
+  document.getElementById('qnumBadge').textContent = `Q${state.currentQ+1} (${done+1}/${state.totalQ})`;
+  document.getElementById('playerBadge').textContent = `Player ${state.currentPlayer+1} の番`;
+  document.getElementById('labelBadge').textContent = q.label;
+  document.getElementById('qUnitTag').textContent = getUnitName(q.unitKey);
+  document.getElementById('qLabelTag').textContent = q.label;
+  document.getElementById('qText').innerHTML = q.q.replace(/〇/g, '<span class="blank">?</span>');
+  state.currentInput = '';
+  updateAnswerDisplay();
+  updatePassDisplay();
+  document.getElementById('progressBar').style.width = `${(state.timeLeft/100)*100}%`;
+}
+
+function updatePassDisplay() {
+  const remain = state.passMax - state.passUsed;
+  const btn = document.getElementById('passBtn');
+  const info = document.getElementById('passInfo');
+  const span = document.getElementById('passRemain');
+  const dots = document.getElementById('passDots');
+  if (state.passMax === 0) { btn.style.display='none'; info.style.display='none'; return; }
+  btn.style.display=''; info.style.display='';
+  btn.disabled = remain <= 0;
+  if (span) { span.textContent = remain; span.className = remain <= 0 ? 'pass-counter-num zero' : 'pass-counter-num'; }
+  if (dots) {
+    dots.innerHTML = '';
+    const showMax = Math.min(state.passMax, 10);
+    for (let i = 0; i < showMax; i++) {
+      const d = document.createElement('div');
+      d.className = 'pass-dot ' + (i < remain ? 'available' : 'used');
+      dots.appendChild(d);
+    }
+  }
+}
+
+function stopTimer() { state.timerRunning = false; }
+
+function updateTimerDisplay() {
+  const el = document.getElementById('timerDisplay');
+  if (el) {
+    el.textContent = Math.ceil(state.timeLeft);
+    const bomb = document.getElementById('bombWrapper');
+    const bar = document.getElementById('progressBar');
+    if (bar) bar.style.width = `${(state.timeLeft/100)*100}%`;
+    if (state.timeLeft<=15) { el.className='timer-display danger'; if(bomb) bomb.className='bomb-wrapper shaking danger'; }
+    else if (state.timeLeft<=30) { el.className='timer-display warning'; if(bomb) bomb.className='bomb-wrapper'; }
+    else { el.className='timer-display'; if(bomb) bomb.className='bomb-wrapper'; }
+  }
+  updateQsTimerDisplay();
+}
+
+function inputNum(n) {
+  if (state.currentInput.length >= 6) return;
+  if (n==='-' && state.currentInput.length > 0) return;
+  state.currentInput += n;
+  updateAnswerDisplay();
+}
+function clearInput() { state.currentInput = state.currentInput.slice(0,-1); updateAnswerDisplay(); }
+function updateAnswerDisplay() {
+  const el = document.getElementById('answerDisplay');
+  if (state.currentInput==='') { el.textContent='―'; el.className='answer-value empty'; }
+  else { el.textContent=state.currentInput; el.className='answer-value'; }
+}
+
+function confirmAnswer() {
+  if (state.currentInput==='') return;
+  const q = state.questions[state.currentQ];
+  const correct = state.currentInput.trim() === q.a.trim();
+  if (correct) {
+    stopTimer();
+    document.querySelectorAll('#qText .blank').forEach(b => { b.textContent=state.currentInput; b.classList.add('filled'); });
+    // 履歴に記録
+    const cq = state.questions[state.currentQ];
+    state.questionHistory.push({q:cq.q, unitKey:cq.unitKey, label:cq.label, answer:cq.a, qIndex:state.currentQ, status:'cleared'});
+    showFeedback('✅','正解！','correct');
+    setTimeout(() => { hideFeedback(); nextQuestion(); }, 900);
+  } else {
+    document.querySelectorAll('#qText .blank').forEach(b => { b.textContent=state.currentInput; b.style.borderColor='var(--accent)'; b.style.color='var(--accent)'; });
+    showFeedback('❌','もう一度！','wrong');
+    setTimeout(() => {
+      hideFeedback();
+      document.querySelectorAll('#qText .blank').forEach(b => { b.textContent='?'; b.style.borderColor=''; b.style.color=''; });
+      state.currentInput=''; updateAnswerDisplay();
+    }, 800);
+  }
+}
+
+function passQuestion() {
+  if (state.passUsed >= state.passMax) return;
+  state.passUsed++;
+  stopTimer();
+  // 履歴に記録
+  const cq = state.questions[state.currentQ];
+  state.questionHistory.push({q:cq.q, unitKey:cq.unitKey, label:cq.label, answer:cq.a, qIndex:state.currentQ, status:'passed'});
+  showFeedback('⏭️','パス！','correct');
+  setTimeout(() => {
+    hideFeedback();
+    state.currentPlayer = (state.currentPlayer+1) % state.players;
+    showQSelectScreen();
+  }, 700);
+}
+
+function nextQuestion() {
+  state.completedQ[state.currentQ] = true;
+  if (state.completedQ.filter(Boolean).length >= state.totalQ) { triggerSuccess(); return; }
+  state.currentPlayer = (state.currentPlayer+1) % state.players;
+  stopTimer();
+  showQSelectScreen();
+}
+
+function showFeedback(icon,msg,type) {
+  document.getElementById('feedbackIcon').textContent = icon;
+  const el = document.getElementById('feedbackMsg');
+  el.textContent=msg; el.className=`feedback-msg ${type}`;
+  document.getElementById('feedbackOverlay').classList.add('show');
+}
+function hideFeedback() { document.getElementById('feedbackOverlay').classList.remove('show'); }
+
+function triggerSuccess() {
+  state.timerRunning = false;
+  clearInterval(state.timerInterval);
+  document.getElementById('successTime').textContent = `${Math.ceil(state.timeLeft)}秒`;
+  document.getElementById('successQ').textContent = `${state.totalQ}問`;
+  showScreen('successScreen');
+  spawnParticles('successParticles', true);
+}
+function triggerFail() {
+  state.timerRunning = false;
+  clearInterval(state.timerInterval);
+  // 現在の問題（時間切れ）を履歴に記録
+  if (state.currentQ >= 0 && state.currentQ < state.questions.length) {
+    const cq = state.questions[state.currentQ];
+    const already = state.questionHistory.some(h => h.qIndex === state.currentQ);
+    if (!already) state.questionHistory.push({q:cq.q, unitKey:cq.unitKey, label:cq.label, answer:cq.a, qIndex:state.currentQ, status:'failed'});
+  }
+  showScreen('failScreen');
+  spawnParticles('failParticles', false);
+}
+function spawnParticles(id, success) {
+  const c = document.getElementById(id);
+  c.innerHTML = '';
+  const colors = success ? ['#00ff88','#44ff88','#ffff44','#44ffff','#ffffff'] : ['#ff4444','#ff8800','#ffcc00','#ff0000','#ffaa00'];
+  for (let i=0; i<60; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = Math.random()*12+4;
+    const color = colors[Math.floor(Math.random()*colors.length)];
+    p.style.cssText = `width:${size}px;height:${size}px;left:${Math.random()*100}%;top:${Math.random()*100}%;background:${color};--dx:${(Math.random()-0.5)*300}px;--dy:${(Math.random()-0.5)*300}px;animation:particleFly 1.5s ${Math.random()*0.5}s ease-out forwards;box-shadow:0 0 ${size}px ${color};`;
+    c.appendChild(p);
+  }
+}
+function showReviewScreen() {
+  const list = document.getElementById('reviewList');
+  list.innerHTML = '';
+  const subtitle = document.getElementById('reviewSubtitle');
+  subtitle.textContent = `${state.questionHistory.length}問 使用しました`;
+
+  if (state.questionHistory.length === 0) {
+    list.innerHTML = '<div style="text-align:center;color:var(--text2);padding:40px;">問題の記録がありません</div>';
+  } else {
+    state.questionHistory.forEach((h, idx) => {
+      const item = document.createElement('div');
+      item.className = 'review-item';
+      const statusLabel = h.status === 'cleared' ? '✅ 正解' : h.status === 'passed' ? '⏭️ パス' : '💥 時間切れ';
+      const statusClass = h.status === 'cleared' ? 'cleared' : h.status === 'passed' ? 'passed' : 'failed';
+      const qHtml = h.q.replace(/〇/g, `<span class="blank-ans">${h.answer}</span>`);
+      item.innerHTML = `
+        <div class="review-item-header">
+          <span class="review-qnum">Q${h.qIndex+1}</span>
+          <div class="review-tags">
+            <span class="review-unit-tag">${getUnitName(h.unitKey)}</span>
+            <span class="review-label-tag">${h.label}</span>
+          </div>
+          <span class="review-status ${statusClass}">${statusLabel}</span>
+        </div>
+        <div class="review-q-text">${qHtml}</div>
+        <div class="review-answer">
+          <span class="review-ans-label">答え：</span>
+          <span class="review-ans-val">${h.answer}</span>
+        </div>`;
+      list.appendChild(item);
+    });
+  }
+  showScreen('reviewScreen');
+}
+
+function restartGame() {
+  state.timerRunning = false;
+  clearInterval(state.timerInterval);
+  state.timeLeft = 100;
+  state.passUsed = 0;
+  state.questionHistory = [];
+  // タイマー表示リセット
+  const td = document.getElementById('timerDisplay');
+  if (td) { td.textContent='100'; td.className='timer-display'; }
+  const pb = document.getElementById('progressBar');
+  if (pb) pb.style.width='100%';
+  const qstd = document.getElementById('qsTimerDisplay');
+  if (qstd) { qstd.textContent='100'; qstd.className='qs-timer-val'; }
+  const qspb = document.getElementById('qsProgressBar');
+  if (qspb) qspb.style.width='100%';
+  showScreen('startScreen');
+}
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('gameScreen').classList.contains('active')) return;
+  if (e.key>='0' && e.key<='9') inputNum(e.key);
+  else if (e.key==='Backspace') clearInput();
+  else if (e.key==='Enter') confirmAnswer();
+  else if (e.key==='-') inputNum('-');
+});
+
+// ===== INIT =====
+renderUnitBtns();
+showScreen('startScreen');
+</script>
+</body>
+</html>
